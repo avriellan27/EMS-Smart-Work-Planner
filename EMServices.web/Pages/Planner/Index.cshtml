@@ -1,0 +1,8 @@
+@page
+@model EMServices.Web.Pages.Planner.IndexModel
+@{
+    ViewData["Title"] = "Planner";
+    ViewData["ActiveMenu"] = "Planner";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Planner", "Plan and organize upcoming work."))
+@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))

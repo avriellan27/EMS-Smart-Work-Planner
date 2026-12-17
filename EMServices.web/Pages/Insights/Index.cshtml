@@ -1,0 +1,8 @@
+@page
+@model EMServices.Web.Pages.Insights.IndexModel
+@{
+    ViewData["Title"] = "Insights";
+    ViewData["ActiveMenu"] = "Insights";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Insights", "Explore operational insights."))
+@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="EMServices.api/EMServices.api.csproj" />
+  <Project Path="EMServices.web/EMServices.web.csproj" />
+</Solution>

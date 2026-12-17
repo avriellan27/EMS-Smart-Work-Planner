@@ -1,0 +1,6 @@
+@EM_SERVICES.api_HostAddress = http://localhost:5088
+
+GET {{EM_SERVICES.api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

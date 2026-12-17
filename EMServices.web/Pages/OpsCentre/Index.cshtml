@@ -1,0 +1,8 @@
+@page
+@model EMServices.Web.Pages.OpsCentre.IndexModel
+@{
+    ViewData["Title"] = "Ops Centre";
+    ViewData["ActiveMenu"] = "OpsCentre";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Ops Centre", "Coordinate operational activity."))
+@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))

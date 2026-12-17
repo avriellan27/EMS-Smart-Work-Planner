@@ -1,0 +1,9 @@
+@model EMServices.Web.Models.PageHeaderModel
+
+<header class="em-page-header mb-4">
+    <h1 class="h2 mb-1">@Model.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+    {
+        <p class="mb-0 text-secondary">@Model.Subtitle</p>
+    }
+</header>

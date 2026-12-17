@@ -1,0 +1,28 @@
+@using EMServices.web.Navigation
+@{
+    var activeMenu = ViewData["ActiveMenu"]?.ToString();
+}
+<div class="em-mobile-menu-backdrop" data-menu-backdrop aria-hidden="true"></div>
+<nav id="em-menu" class="em-menu" aria-label="Main navigation" aria-hidden="true" hidden>
+    @foreach (var group in NavMenu.Groups)
+    {
+        <section class="em-menu-group" aria-label="@group.Title">
+            <h2 class="em-menu-group-title">@group.Title</h2>
+            @foreach (var item in group.Items)
+            {
+                var isActive = string.Equals(activeMenu, item.Key, StringComparison.OrdinalIgnoreCase);
+                <a class="em-menu-item @(isActive ? "is-active" : null)"
+                   asp-page="@item.Page"
+                   aria-current="@(isActive ? "page" : null)"
+                   data-menu-item>
+                    <i class="bi @item.Icon em-menu-item-icon" aria-hidden="true"></i>
+                    <span class="em-menu-item-label">@item.Label</span>
+                    @if (item.Key == "Notifications")
+                    {
+                        <span class="em-count-badge" aria-label="@ViewData["UnreadCount"] unread">@ViewData["UnreadCount"]</span>
+                    }
+                </a>
+            }
+        </section>
+    }
+</nav>

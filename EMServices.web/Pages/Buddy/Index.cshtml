@@ -1,0 +1,8 @@
+@page
+@model EMServices.Web.Pages.Buddy.IndexModel
+@{
+    ViewData["Title"] = "Buddy";
+    ViewData["ActiveMenu"] = "Buddy";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Buddy", "Coordinate with your work buddy."))
+@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))

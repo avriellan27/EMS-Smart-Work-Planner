@@ -1,0 +1,11 @@
+@model string
+@{
+    var badgeClass = Model switch
+    {
+        "Safety" => "em-badge-safety",
+        "Resident Urgent" => "em-badge-urgent",
+        "Maintenance" => "em-badge-maintenance",
+        _ => "em-badge-maintenance"
+    };
+}
+<span class="@badgeClass">@Model</span>

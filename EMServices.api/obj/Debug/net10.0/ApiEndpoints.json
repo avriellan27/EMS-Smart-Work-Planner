@@ -1,0 +1,12 @@
+[
+  {
+    "ContainingType": "EMServices.Api.Controllers.PlanController",
+    "Method": "GetToday",
+    "RelativePath": "api/plan/today",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  }
+]

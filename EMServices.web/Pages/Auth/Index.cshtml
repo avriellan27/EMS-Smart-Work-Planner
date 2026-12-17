@@ -1,0 +1,8 @@
+@page
+@model EMServices.Web.Pages.Auth.IndexModel
+@{
+    ViewData["Title"] = "Login";
+    ViewData["ActiveMenu"] = "Auth";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Login", "Authentication pages will be added here."))
+@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
