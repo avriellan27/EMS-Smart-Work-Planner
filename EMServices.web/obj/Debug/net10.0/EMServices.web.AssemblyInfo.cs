@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("EMServices.web")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8f94454b847d74ed924672cc41229438fa5a50d0")]
 [assembly: System.Reflection.AssemblyProductAttribute("EMServices.web")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EMServices.web")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

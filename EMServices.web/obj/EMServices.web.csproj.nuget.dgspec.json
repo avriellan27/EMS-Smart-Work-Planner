@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\pejia\\source\\repos\\EM SERVICES\\EMServices.web\\EMServices.web.csproj": {}
+    "C:\\Users\\pejia\\OneDrive\\Documents\\GitHub\\EMS-Smart-Work-Planner\\EMServices.web\\EMServices.web.csproj": {}
   },
   "projects": {
-    "C:\\Users\\pejia\\source\\repos\\EM SERVICES\\EMServices.web\\EMServices.web.csproj": {
+    "C:\\Users\\pejia\\OneDrive\\Documents\\GitHub\\EMS-Smart-Work-Planner\\EMServices.web\\EMServices.web.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\pejia\\source\\repos\\EM SERVICES\\EMServices.web\\EMServices.web.csproj",
+        "projectUniqueName": "C:\\Users\\pejia\\OneDrive\\Documents\\GitHub\\EMS-Smart-Work-Planner\\EMServices.web\\EMServices.web.csproj",
         "projectName": "EMServices.web",
-        "projectPath": "C:\\Users\\pejia\\source\\repos\\EM SERVICES\\EMServices.web\\EMServices.web.csproj",
+        "projectPath": "C:\\Users\\pejia\\OneDrive\\Documents\\GitHub\\EMS-Smart-Work-Planner\\EMServices.web\\EMServices.web.csproj",
         "packagesPath": "C:\\Users\\pejia\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\pejia\\source\\repos\\EM SERVICES\\EMServices.web\\obj\\",
+        "outputPath": "C:\\Users\\pejia\\OneDrive\\Documents\\GitHub\\EMS-Smart-Work-Planner\\EMServices.web\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

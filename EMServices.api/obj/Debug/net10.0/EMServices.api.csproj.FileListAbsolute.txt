@@ -32,3 +32,38 @@ C:\Users\pejia\source\repos\EM SERVICES\EMServices.api\obj\Debug\net10.0\refint\
 C:\Users\pejia\source\repos\EM SERVICES\EMServices.api\obj\Debug\net10.0\EMServices.api.pdb
 C:\Users\pejia\source\repos\EM SERVICES\EMServices.api\obj\Debug\net10.0\EMServices.api.genruntimeconfig.cache
 C:\Users\pejia\source\repos\EM SERVICES\EMServices.api\obj\Debug\net10.0\ref\EMServices.api.dll
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\appsettings.Development.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\appsettings.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\EMServices.api.staticwebassets.endpoints.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\EMServices.api.exe
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\EMServices.api.deps.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\EMServices.api.runtimeconfig.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\EMServices.api.dll
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\EMServices.api.pdb
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\bin\Debug\net10.0\Microsoft.OpenApi.dll
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.csproj.AssemblyReference.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.AssemblyInfoInputs.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.AssemblyInfo.cs
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.csproj.CoreCompileInputs.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.sourcelink.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\scopedcss\bundle\EMServices.api.styles.css
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\staticwebassets.development.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\swae.build.ex.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServic.142B44D9.Up2Date
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.dll
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\refint\EMServices.api.dll
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.pdb
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\EMServices.api.genruntimeconfig.cache
+C:\Users\pejia\OneDrive\Documents\GitHub\EMS-Smart-Work-Planner\EMServices.api\obj\Debug\net10.0\ref\EMServices.api.dll
