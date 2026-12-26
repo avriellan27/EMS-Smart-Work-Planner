@@ -10,6 +10,9 @@ namespace EMServices.api
             // Add services to the container.
 
             builder.Services.AddControllers();
+            builder.Services.AddSingleton<EMServices.Api.Services.Today.ITodaySampleTaskSource, EMServices.Api.Services.Today.StubTodaySampleTaskSource>();
+            builder.Services.AddSingleton<EMServices.Api.Services.Today.DailyPlanBuilder>(_ => new(new EMServices.Api.Services.Today.PlanSettings()));
+            builder.Services.AddSingleton(TimeProvider.System);
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
