@@ -4,5 +4,117 @@
     ViewData["Title"] = "Today";
     ViewData["ActiveMenu"] = "Today";
 }
-@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Today", "Your daily work at a glance."))
-@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Today", Model.DateSubtitle))
+
+@if (Model.LoadFailed)
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel("Could not load today's plan", "Please try again.", "Retry", "/Today"))
+}
+else if (Model.Plan is { } plan)
+{
+    <section class="em-card p-4 mb-4" aria-label="Daily plan summary">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+            <div>
+                <h2 class="h5 mb-1">Priority order</h2>
+                <p class="mb-0 fw-semibold">Safety &gt; Urgent &gt; Maintenance</p>
+            </div>
+            <div class="d-flex gap-4">
+                <div>
+                    <div class="text-secondary small">Planned hours</div>
+                    <strong>@plan.PlannedHours.ToString("0.##") hours</strong>
+                </div>
+                <div>
+                    <div class="text-secondary small">Capacity</div>
+                    <strong>@plan.CapacityHours.ToString("0.##") hours</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if (plan.IsOverloaded)
+    {
+        <div class="alert alert-warning" role="alert">
+            <strong>Today is overloaded, some tasks are not scheduled.</strong>
+            <a class="alert-link ms-1" href="/Planner">Open Planner</a>
+        </div>
+    }
+
+    @if (plan.Items.Count == 0)
+    {
+        @await Html.PartialAsync("_EmptyState", new EmptyStateModel("No tasks scheduled today", "Use Planner to schedule work for today."))
+    }
+    else
+    {
+        <section class="mb-4" aria-labelledby="run-sheet-title">
+            <h2 id="run-sheet-title" class="h4 mb-3">Run sheet</h2>
+            <ol class="today-run-sheet list-unstyled mb-0">
+                @{
+                    var lunchAdded = false;
+                }
+                @foreach (var item in plan.Items)
+                {
+                    if (!lunchAdded && string.CompareOrdinal(item.Start, plan.LunchEnd) >= 0)
+                    {
+                        <li class="today-lunch-row em-card p-3" aria-label="Lunch @IndexModel.FormatLunchStart(plan.LunchStart) to @IndexModel.FormatTime(plan.LunchEnd)">
+                            <i class="bi bi-cup-hot me-2" aria-hidden="true"></i>
+                            <strong>Lunch</strong> @IndexModel.FormatLunchStart(plan.LunchStart) to @IndexModel.FormatTime(plan.LunchEnd)
+                        </li>
+                        lunchAdded = true;
+                    }
+                    <li class="today-task-row em-card p-3">
+                        <div class="today-rank" aria-label="Rank @item.Rank">@item.Rank</div>
+                        <div class="today-task-content">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <h3 class="h5 mb-0">@item.Title</h3>
+                                @if (item.IsOverdue)
+                                {
+                                    <span class="badge text-bg-danger">Overdue</span>
+                                }
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <span class="text-secondary">@item.Block</span>
+                                @await Html.PartialAsync("_CategoryBadge", item.Category)
+                                <span class="text-secondary">@item.EffortHours.ToString("0.##") hours</span>
+                            </div>
+                            <div class="mt-2 fw-semibold">@IndexModel.FormatTime(item.Start) to @IndexModel.FormatTime(item.End)</div>
+                            <p class="mb-0 mt-2 text-secondary">@item.Reason</p>
+                        </div>
+                    </li>
+                }
+                @if (!lunchAdded)
+                {
+                    <li class="today-lunch-row em-card p-3" aria-label="Lunch @IndexModel.FormatLunchStart(plan.LunchStart) to @IndexModel.FormatTime(plan.LunchEnd)">
+                        <i class="bi bi-cup-hot me-2" aria-hidden="true"></i>
+                        <strong>Lunch</strong> @IndexModel.FormatLunchStart(plan.LunchStart) to @IndexModel.FormatTime(plan.LunchEnd)
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+
+    @if (plan.IsOverloaded)
+    {
+        <section class="em-card p-4 mb-4" aria-labelledby="overflow-title">
+            <h2 id="overflow-title" class="h4 mb-3">Not scheduled today</h2>
+            @if (plan.OverflowItems.Count > 0)
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var item in plan.OverflowItems)
+                    {
+                        <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+                            <strong>@item.Title</strong>
+                            <span class="text-secondary">@item.Block</span>
+                            @await Html.PartialAsync("_CategoryBadge", item.Category)
+                            <span class="text-secondary">@item.EffortHours.ToString("0.##") hours</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+
+    <section class="em-card p-4" aria-label="Free-time buffer">
+        <h2 class="h5 mb-1">Free-time buffer</h2>
+        <p class="mb-0">@plan.FreeBufferHours.ToString("0.##") hours available</p>
+    </section>
+}

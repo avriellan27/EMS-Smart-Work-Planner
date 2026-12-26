@@ -1,0 +1,39 @@
+.today-run-sheet {
+    display: grid;
+    gap: 12px;
+}
+
+.today-task-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.today-rank {
+    display: grid;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--em-red);
+    font-weight: 700;
+}
+
+.today-task-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.today-lunch-row {
+    border-style: dashed;
+    color: var(--em-muted);
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .today-task-row {
+        gap: 12px;
+    }
+}
