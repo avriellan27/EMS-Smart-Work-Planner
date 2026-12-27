@@ -13,6 +13,16 @@ namespace EMServices.api
             builder.Services.AddSingleton<EMServices.Api.Services.Today.ITodaySampleTaskSource, EMServices.Api.Services.Today.StubTodaySampleTaskSource>();
             builder.Services.AddSingleton<EMServices.Api.Services.Today.DailyPlanBuilder>(_ => new(new EMServices.Api.Services.Today.PlanSettings()));
             builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddSingleton<EMServices.Api.Services.IOpsAlertStore, EMServices.Api.Services.InMemoryOpsAlertStore>();
+            builder.Services.AddSingleton<EMServices.Api.Services.ITaskCreator, EMServices.Api.Services.SampleTaskCreator>();
+            builder.Services.AddSingleton<EMServices.Api.Services.IOfficerDirectory, EMServices.Api.Services.SampleOfficerDirectory>();
+            builder.Services.AddSingleton<EMServices.Api.Services.ICurrentUser, EMServices.Api.Services.SampleCurrentUser>();
+            builder.Services.AddSingleton<EMServices.Api.Services.IActivityLogger, EMServices.Api.Services.InMemoryActivityLogger>();
+            builder.Services.AddSingleton<EMServices.Api.Services.IOpsAlertService, EMServices.Api.Services.OpsAlertService>();
+            if (builder.Environment.IsDevelopment())
+            {
+                builder.Services.AddHostedService<EMServices.Api.Services.DemoAlertGenerator>();
+            }
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 

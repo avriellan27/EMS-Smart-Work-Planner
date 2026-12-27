@@ -1,0 +1,61 @@
+@model IReadOnlyList<EMServices.Web.Models.OpsCentre.OpsAlertDto>
+@foreach (var alert in Model)
+{
+    <article class="ops-alert-card" id="ops-alert-@alert.Id" data-alert-id="@alert.Id" data-alert-status="@alert.Status" data-title="@alert.Title" data-block="@alert.Block" data-category="@alert.TaskCategory" data-default-assignee="Ashton" data-safety="@alert.IsSafety.ToString().ToLowerInvariant()" data-priority="@alert.Priority" data-raised-at="@alert.RaisedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">
+        <div class="ops-alert-main">
+            <div class="ops-tags">
+                @if (alert.Priority == "Critical")
+                {
+                    <span class="ops-tag ops-tag-critical"><span aria-hidden="true">!</span>Critical</span>
+                }
+                else if (alert.Priority == "High")
+                {
+                    <span class="ops-tag ops-tag-high">High</span>
+                }
+                else if (alert.Priority == "Medium")
+                {
+                    <span class="ops-tag ops-tag-medium">Medium</span>
+                }
+                else
+                {
+                    <span class="ops-tag ops-tag-low">Low</span>
+                }
+                @if (alert.IsSafety)
+                {
+                    <span class="ops-tag ops-tag-safety"><i class="bi bi-shield-fill-exclamation" aria-hidden="true"></i>Safety alert</span>
+                }
+                @if (alert.IsPossibleDuplicate)
+                {
+                    <span class="ops-tag ops-tag-duplicate">Possible duplicate</span>
+                }
+                @if (alert.Status == "Converted")
+                {
+                    <span class="ops-tag ops-tag-converted">Converted</span>
+                }
+            </div>
+            <h3>@alert.Title</h3>
+            <p class="ops-alert-location">@alert.Block <span aria-hidden="true">·</span> @alert.Level</p>
+            @{
+                var raisedAtSingapore = TimeZoneInfo.ConvertTime(alert.RaisedAt, TimeZoneInfo.FindSystemTimeZoneById("Asia/Singapore"));
+            }
+            <p class="ops-alert-time">@raisedAtSingapore.ToString("d MMM yyyy, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</p>
+            <p class="ops-alert-raised">Raised by Ops Centre – @alert.RaisedBy</p>
+        </div>
+        <div class="ops-alert-actions">
+            @if (alert.Status == "Converted" && alert.TaskId is { } taskId)
+            {
+                <span class="ops-converted-label">Converted</span>
+                <a class="ops-button ops-button-outline" href="/Tasks/Index?taskId=@taskId" aria-label="Open task @alert.Title">Open task</a>
+            }
+            else
+            {
+                <button type="button" class="ops-button ops-button-convert" data-convert-alert="@alert.Id" aria-label="Convert @alert.Title to task">Convert to Task</button>
+                <button type="button" class="ops-button ops-button-dismiss" data-dismiss-alert="@alert.Id" aria-label="Dismiss @alert.Title">Dismiss</button>
+            }
+        </div>
+    </article>
+}
+@if (Model.Count == 0)
+{
+    <div class="ops-empty" id="ops-empty-alerts">No new alerts. You are all caught up.</div>
+}

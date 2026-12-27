@@ -1,0 +1,28 @@
+@model IReadOnlyList<EMServices.Web.Models.OpsCentre.OfficerBoardItemDto>
+@foreach (var officer in Model)
+{
+    var load = Math.Max(0, officer.LoadTodayHours);
+    var loadClass = load > officer.CapacityHours ? "ops-load-over" : load >= 6.5 ? "ops-load-near" : "";
+    var loadText = load > officer.CapacityHours ? "Over capacity" : load >= 6.5 ? "Near capacity" : "";
+    <article class="ops-officer-card">
+        <div class="ops-officer-avatar" aria-hidden="true">@officer.Initials</div>
+        <div class="ops-officer-info">
+            <div class="ops-officer-name-row">
+                <h3>@officer.Name</h3>
+                <span class="ops-work-status @(officer.WorkStatus == "In progress" ? "ops-work-active" : "ops-work-available")">@officer.WorkStatus</span>
+            </div>
+            <p class="ops-officer-focus">@officer.CurrentFocus</p>
+            <div class="ops-officer-bottom">
+                <span class="ops-duty-status @(officer.Duty == "On leave" ? "ops-duty-leave" : "ops-duty-on")">@officer.Duty</span>
+                <div class="ops-load" aria-label="Load today: @load.ToString("0.#") hours of @officer.CapacityHours.ToString("0.#") hours">
+                    <div class="ops-load-caption">Load today: @load.ToString("0.#")h of @officer.CapacityHours.ToString("0.#")h @if (!string.IsNullOrEmpty(loadText)) { <strong class="@loadClass">@loadText</strong> }</div>
+                    <progress class="ops-progress-track @loadClass" value="@load.ToString(System.Globalization.CultureInfo.InvariantCulture)" max="@officer.CapacityHours.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Today's planned hours"></progress>
+                </div>
+            </div>
+        </div>
+    </article>
+}
+@if (Model.Count == 0)
+{
+    <div class="ops-empty">No officer activity to show.</div>
+}

@@ -4,5 +4,150 @@
     ViewData["Title"] = "Ops Centre";
     ViewData["ActiveMenu"] = "OpsCentre";
 }
-@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Ops Centre", "Coordinate operational activity."))
-@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
+<link rel="stylesheet" href="~/css/ops-centre.css" asp-append-version="true" />
+
+<header class="ops-page-header">
+    <div>
+        <p class="ops-date">@Model.TodayLabel</p>
+        <div class="ops-title-row">
+            <h1>Ops Centre</h1>
+            <span class="ops-connected"><span aria-hidden="true"></span>Connected (sample data)</span>
+        </div>
+        <p class="ops-subtitle">Search and manage work across the estate.</p>
+    </div>
+    <a class="ops-new-task" asp-page="/Tasks/Index"><i class="bi bi-plus-lg" aria-hidden="true"></i>New task</a>
+</header>
+
+@if (Model.LoadFailed)
+{
+    <section class="ops-error em-card" role="alert">
+        <p id="ops-load-error">@Model.ErrorMessage</p>
+        <button type="button" class="ops-button ops-button-outline" data-retry>Retry</button>
+    </section>
+}
+
+<div class="ops-grid" data-alert-handler="@Url.Page("/OpsCentre/Index", "RefreshAlerts")" data-board-handler="@Url.Page("/OpsCentre/Index", "RefreshBoard")" data-convert-handler="@Url.Page("/OpsCentre/Index", "Convert")" data-dismiss-handler="@Url.Page("/OpsCentre/Index", "Dismiss")" data-undo-handler="@Url.Page("/OpsCentre/Index", "UndoDismiss")" data-supervisor="@Model.IsSupervisor.ToString().ToLowerInvariant()">
+    <section class="ops-panel em-card" aria-labelledby="alert-feed-title">
+        <div class="ops-panel-header">
+            <div>
+                <h2 id="alert-feed-title">Live alert feed</h2>
+                <p>A new demo alert appears every 30 seconds.</p>
+            </div>
+            <span class="ops-countdown" id="ops-countdown" aria-live="off">Next in 0:30</span>
+        </div>
+        <p class="visually-hidden" id="ops-alert-announcement" aria-live="polite" aria-atomic="true"></p>
+        <p class="ops-feed-status" id="ops-feed-status" role="status" hidden></p>
+        <div class="ops-alert-list" id="ops-alert-list" aria-live="polite" aria-relevant="additions removals">
+            @if (Model.LoadFailed)
+            {
+                <div class="ops-loading">Alert feed is unavailable. Use Retry to load alerts.</div>
+            }
+            else
+            {
+                @await Html.PartialAsync("_AlertCard", Model.Alerts)
+            }
+        </div>
+        <button type="button" class="ops-button ops-button-outline ops-older-button" id="ops-older" data-next-skip="@Model.Alerts.Count" hidden="@(!Model.HasMoreAlerts)">View older alerts</button>
+        <div class="ops-error-inline" id="ops-alert-error" role="alert" hidden>
+            <span>Alerts could not be refreshed.</span>
+            <button type="button" class="ops-button ops-button-outline" data-retry>Retry</button>
+        </div>
+    </section>
+
+    <section class="ops-panel em-card" aria-labelledby="officer-board-title">
+        <div class="ops-panel-header">
+            <div>
+                <h2 id="officer-board-title">What each officer is working on now</h2>
+                <p>Live view based on current task status.</p>
+            </div>
+        </div>
+        <p class="ops-feed-status" id="ops-board-status" role="status" hidden></p>
+        <div class="ops-officer-list" id="ops-officer-list">
+            @if (Model.LoadFailed)
+            {
+                <div class="ops-loading">Officer board is unavailable. Use Retry to reload.</div>
+            }
+            else
+            {
+                @await Html.PartialAsync("_OfficerCard", Model.Officers)
+            }
+        </div>
+        <div class="ops-error-inline" id="ops-board-error" role="alert" hidden>
+            <span>The officer board could not be refreshed.</span>
+            <button type="button" class="ops-button ops-button-outline" data-retry>Retry</button>
+        </div>
+    </section>
+</div>
+
+<dialog class="ops-dialog" id="convert-dialog" aria-labelledby="convert-dialog-title">
+    <form id="convert-form">
+        @Html.AntiForgeryToken()
+        <div class="ops-dialog-header">
+            <h2 id="convert-dialog-title">Convert alert to task</h2>
+            <button type="button" class="ops-dialog-close" data-dialog-close aria-label="Close dialog">&times;</button>
+        </div>
+        <p class="ops-dialog-intro">Create a task from this Operations Centre alert.</p>
+        <div class="ops-form-field">
+            <label for="convert-title">Title</label>
+            <input id="convert-title" type="text" readonly />
+            <span class="ops-field-error" data-error-for="title"></span>
+        </div>
+        <div class="ops-form-row">
+            <div class="ops-form-field">
+                <label for="convert-category">Category</label>
+                <input id="convert-category" type="text" readonly />
+                <span class="ops-field-error" data-error-for="category"></span>
+            </div>
+            <div class="ops-form-field">
+                <label for="convert-block">Block</label>
+                <input id="convert-block" type="text" readonly />
+                <span class="ops-field-error" data-error-for="block"></span>
+            </div>
+        </div>
+        <div class="ops-form-row">
+            <div class="ops-form-field">
+                <label for="convert-due-date">Due date</label>
+                <input id="convert-due-date" name="DueDate" type="date" required />
+                <span class="ops-field-error" data-error-for="dueDate"></span>
+            </div>
+            <div class="ops-form-field">
+                <label for="convert-effort">Effort (hours)</label>
+                <input id="convert-effort" name="EffortHours" type="number" min="0.25" max="8" step="0.25" value="1" required />
+                <span class="ops-field-error" data-error-for="effortHours"></span>
+            </div>
+        </div>
+        @if (Model.IsSupervisor)
+        {
+            <div class="ops-form-field">
+                <label for="convert-assignee">Assign to</label>
+                <select id="convert-assignee" name="AssigneeId">
+                    @foreach (var officer in Model.Officers)
+                    {
+                        <option value="@officer.Name" data-on-leave="@(officer.Duty == "On leave" ? "true" : "false")">@officer.Name@(officer.Duty == "On leave" ? " — On leave" : string.Empty)</option>
+                    }
+                </select>
+                <span class="ops-field-error" data-error-for="assigneeId"></span>
+                <div class="ops-leave-warning" id="leave-warning" hidden>
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <span>This officer is on leave. Confirm that you want to assign this task to them.</span>
+                    <label><input id="confirm-on-leave" type="checkbox" /> Confirm assignment</label>
+                </div>
+            </div>
+        }
+        <p class="ops-dialog-error" id="convert-request-error" role="alert" hidden></p>
+        <div class="ops-dialog-actions">
+            <button type="button" class="ops-button ops-button-outline" data-dialog-close>Cancel</button>
+            <button type="submit" class="ops-button ops-button-convert" id="convert-submit">Convert to Task</button>
+        </div>
+    </form>
+</dialog>
+
+<div class="ops-toast" id="ops-toast" role="status" aria-live="polite" hidden>
+    <span id="ops-toast-message"></span>
+    <button type="button" id="ops-toast-undo" hidden>Undo</button>
+    <button type="button" id="ops-toast-close" aria-label="Dismiss message">&times;</button>
+</div>
+
+@section Scripts {
+    <script src="~/js/ops-centre.js" asp-append-version="true"></script>
+}

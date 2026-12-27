@@ -11,6 +11,10 @@ namespace EMServices.Web
             {
                 client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/");
             });
+            builder.Services.AddHttpClient<Services.OpsCentreApiClient>(client =>
+            {
+                client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/");
+            });
             builder.Services.AddSingleton<Services.Stubs.ICurrentUserService, Services.Stubs.StubCurrentUserService>();
             builder.Services.AddSingleton<Services.Stubs.INotificationBadgeService, Services.Stubs.StubNotificationBadgeService>();
 
