@@ -1,36 +1,40 @@
 # Buddy handover (Jiayi)
 
 ## Goal
-Let an officer take over a buddy's task, or ask the buddy to cover a whole day.
-Out of scope: week view, rebalance, database, login (buddy replies use demo buttons).
+Make the Buddy page match the prototype: give one task or today's tasks to the paired buddy,
+who accepts or declines within 2 minutes. The buddy's day plan is read only.
+Out of scope: week view, rebalance, database, login (a demo link switches officer).
 
 ## Tables
 No database yet. Data is held in memory until the shared task table exists.
 | Table | Purpose | Key fields |
 |---|---|---|
 | BuddyTask (in memory) | Tasks that can change owner | Id, Owner, ScheduledDate, Status |
-| HandoverRecord (in memory) | History of each change | TaskTitle, From, To, Action, Reason, At |
+| BuddyRequest (in memory) | Waiting requests | Id, TaskId, From, To, Note, ExpiresAt |
+| History (in memory) | Result of each request | At, Task, From, To, Result |
 
 ## Endpoints
 | Method | Route | Purpose |
 |---|---|---|
-| GET | api/buddy | Buddy board and history |
-| POST | api/buddy/takeover | Take one of the buddy's open tasks |
-| POST | api/buddy/handover | Request cover for one day |
-| POST | api/buddy/respond | Buddy accepts or declines |
+| GET | api/buddy?officer= | Buddy board |
+| POST | api/buddy/task | Give one task |
+| POST | api/buddy/day | Hand over today's tasks |
+| POST | api/buddy/respond | Accept or decline |
+| POST | api/buddy/timeout | Demo: end the wait now |
+| POST | api/buddy/reset | Demo: reset data |
 
 ## Rules
-- A reason of 5 to 200 characters is required.
-- Take over is immediate; only the buddy's open tasks can be taken.
-- Hand over sets tasks to PendingTakeover until the buddy answers.
-- A day in the past cannot be handed over.
+- Requests only go to the paired buddy. The note is optional, up to 200 characters.
+- A task stays with the sender, as PendingTakeover, until the buddy accepts.
+- An unanswered request returns after 2 minutes. The server enforces this.
 
 ## Test cases
-- [ ] Take over changes the owner and records it
-- [ ] Missing reason, own task and unknown task are rejected
-- [ ] Hand over makes tasks pending
-- [ ] Past or empty day is rejected
-- [ ] Accept and decline work once only
+- [ ] A sent task waits for the buddy
+- [ ] No task, another officer's task and a long note are rejected
+- [ ] Whole day sends every open task today
+- [ ] Accept moves the task, decline does not
+- [ ] Only the receiver can reply
+- [ ] A request returns after 2 minutes
 
 ## AI use
 Code drafted with Claude, then run and reviewed by me.
