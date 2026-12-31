@@ -7,6 +7,7 @@ namespace EMServices.Web
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddRazorPages();
+            builder.Services.AddHttpClient<Services.Buddy.BuddyApiClient>(client => client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/"));
             builder.Services.AddHttpClient<Services.Today.TodayApiClient>(client =>
             {
                 client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/");

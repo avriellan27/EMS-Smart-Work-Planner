@@ -1,8 +1,194 @@
 @page
 @model EMServices.Web.Pages.Buddy.IndexModel
+@using System.Globalization
 @{
     ViewData["Title"] = "Buddy";
     ViewData["ActiveMenu"] = "Buddy";
+    var culture = CultureInfo.InvariantCulture;
+    var singapore = TimeSpan.FromHours(8);
 }
-@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Buddy", "Coordinate with your work buddy."))
-@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
+
+@if (Model.Board is not { } board)
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel("Could not load buddy tasks", "Check that the API is running.", "Retry", "/Buddy"))
+}
+else
+{
+    <div class="buddy">
+        <div class="buddy-date">@DateTimeOffset.UtcNow.ToOffset(singapore).ToString("dddd, d MMMM", culture)</div>
+        <h1 class="h2 fw-bold mb-1">Buddy</h1>
+        <p class="text-secondary">Keep track of @(board.Buddy)’s workload and lend a hand.</p>
+
+        <section class="buddy-banner">
+            <div>
+                <div class="buddy-label">YOUR PAIRED OFFICER</div>
+                <h2 class="fw-bold mb-1">@board.Buddy</h2>
+                <div>Read-only task and day-plan view · Requests only work with your assigned buddy</div>
+            </div>
+            <span class="buddy-pill">Two-way pairing</span>
+        </section>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <section class="em-card p-4 h-100">
+                    <h2 class="h5 fw-bold">Give Task to Buddy</h2>
+                    <p class="text-secondary">@board.Buddy is the only available recipient.</p>
+                    <form method="post">
+                        <input type="hidden" name="as" value="@board.Me" />
+                        <label class="form-label fw-semibold" for="taskId">Task <span class="text-danger">*</span></label>
+                        <select class="form-select mb-3" id="taskId" name="taskId">
+                            <option value="">Choose one of your tasks</option>
+                            @foreach (var task in board.MyTasks)
+                            {
+                                <option value="@task.Id">@task.Title · @task.Block</option>
+                            }
+                        </select>
+                        <label class="form-label fw-semibold" for="note">Optional note</label>
+                        <textarea class="form-control mb-3" id="note" name="note" rows="3" maxlength="200" placeholder="Add context for @board.Buddy"></textarea>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn-em-primary" type="submit" asp-page-handler="Task">Send</button>
+                            <button class="btn-em-outline" type="submit" asp-page-handler="Day">Hand over whole day</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+            <div class="col-lg-7">
+                <section class="em-card p-4 h-100">
+                    <div class="d-flex justify-content-between">
+                        <h2 class="h5 fw-bold">@(board.Buddy)’s day plan</h2>
+                        <span class="text-secondary small fw-bold">Read only</span>
+                    </div>
+                    <p class="text-secondary">@board.BuddyToday.Count unfinished tasks today</p>
+                    @if (board.BuddyToday.Count == 0)
+                    {
+                        <div class="buddy-empty">No cases scheduled in your buddy’s plan today.</div>
+                    }
+                    @foreach (var task in board.BuddyToday)
+                    {
+                        <div class="buddy-item">
+                            <strong>@task.Title</strong>
+                            <div class="text-secondary small">@task.Block</div>
+                        </div>
+                    }
+                    <p class="text-secondary small mt-3 mb-0">@board.BuddyTotal total tasks assigned to @board.Buddy.</p>
+                </section>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <section class="em-card p-4 h-100">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h2 class="h5 fw-bold mb-0">Incoming Requests</h2>
+                        <span class="buddy-count">@board.Incoming.Count</span>
+                    </div>
+                    @if (board.Incoming.Count == 0)
+                    {
+                        <div class="buddy-empty">
+                            <strong>No incoming requests</strong>
+                            <div class="small">New buddy handover requests will appear here.</div>
+                        </div>
+                    }
+                    @foreach (var request in board.Incoming)
+                    {
+                        <div class="buddy-item">
+                            <div class="d-flex justify-content-between">
+                                <span class="buddy-label text-secondary">FROM @request.From.ToUpperInvariant()</span>
+                                <span class="buddy-timer" data-seconds="@request.SecondsLeft"></span>
+                            </div>
+                            <strong>@request.Title</strong>
+                            <div class="text-secondary small">@request.Block</div>
+                            @if (request.Note != "")
+                            {
+                                <div class="small mt-1">“@request.Note”</div>
+                            }
+                            <form method="post" asp-page-handler="Respond" class="d-flex gap-2 mt-2">
+                                <input type="hidden" name="as" value="@board.Me" />
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <button class="btn-em-primary" type="submit" name="accept" value="true">Accept</button>
+                                <button class="btn-em-outline" type="submit" name="accept" value="false">Decline</button>
+                            </form>
+                        </div>
+                    }
+                </section>
+            </div>
+            <div class="col-md-6">
+                <section class="em-card p-4 h-100">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h2 class="h5 fw-bold mb-0">Outgoing Requests</h2>
+                        <span class="buddy-count">@board.Outgoing.Count</span>
+                    </div>
+                    @if (board.Outgoing.Count == 0)
+                    {
+                        <div class="buddy-empty">
+                            <strong>No outgoing requests</strong>
+                            <div class="small">New buddy handover requests will appear here.</div>
+                        </div>
+                    }
+                    @foreach (var request in board.Outgoing)
+                    {
+                        <div class="buddy-item">
+                            <div class="d-flex justify-content-between">
+                                <span class="buddy-label text-secondary">TO @request.To.ToUpperInvariant()</span>
+                                <span class="buddy-timer" data-seconds="@request.SecondsLeft"></span>
+                            </div>
+                            <strong>@request.Title</strong>
+                            <p class="text-secondary small">Returns automatically if unanswered within 2 minutes.</p>
+                            <form method="post" asp-page-handler="Timeout">
+                                <input type="hidden" name="as" value="@board.Me" />
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <button class="btn-em-outline" type="submit">Simulate timeout</button>
+                            </form>
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+
+        <section class="em-card p-4 mb-4">
+            <h2 class="h5 fw-bold">Take-over history</h2>
+            <p class="text-secondary">Completed handovers and returned requests for this buddy pair.</p>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr><th>DATE</th><th>TASK</th><th>FROM</th><th>TO</th><th>RESULT</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (board.History.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-secondary">No handovers yet.</td></tr>
+                        }
+                        @foreach (var entry in board.History)
+                        {
+                            var result = entry.Result == "Accepted" ? "is-accepted" : entry.Result == "Declined" ? "is-declined" : "is-returned";
+                            <tr>
+                                <td>@entry.At.ToOffset(singapore).ToString("d MMM yyyy", culture)</td>
+                                <td class="fw-semibold">@entry.Task</td>
+                                <td>@entry.From</td>
+                                <td>@entry.To</td>
+                                <td><span class="buddy-result @result">@entry.Result</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <a class="small" href="/Buddy?as=@board.Buddy">Demo: view as @board.Buddy</a>
+            <form method="post" asp-page-handler="Reset">
+                <input type="hidden" name="as" value="@board.Me" />
+                <button class="btn-em-outline" type="submit">Reset demo data</button>
+            </form>
+        </div>
+
+        @if (Model.Message is not null)
+        {
+            <div class="buddy-toast @(Model.IsWarning ? "is-warning" : null)" role="status">@Model.Message</div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/buddy/buddy.js" asp-append-version="true"></script>
+}
