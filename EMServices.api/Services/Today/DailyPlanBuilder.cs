@@ -2,9 +2,9 @@ namespace EMServices.Api.Services.Today;
 
 public sealed class DailyPlanBuilder(PlanSettings settings)
 {
-    public DailyPlan Build(IReadOnlyList<PlanTask> tasks, DateOnly today)
+    public DailyPlan Build(IReadOnlyList<PlanTask> tasks, DateOnly today, IReadOnlyList<int>? customOrder = null)
     {
-        var includedTasks = tasks
+        var rankedTasks = tasks
             .Where(task => task.Status is not PlanTaskStatus.Completed and not PlanTaskStatus.PendingTakeover)
             .Where(task => task.ScheduledDate <= today)
             .OrderBy(task => task.Category)
@@ -12,6 +12,8 @@ public sealed class DailyPlanBuilder(PlanSettings settings)
             .ThenBy(task => task.Priority)
             .ThenBy(task => task.Id)
             .ToArray();
+
+        var includedTasks = ApplyCustomOrder(rankedTasks, customOrder);
 
         var totalHours = includedTasks.Sum(task => task.EffortHours);
         var plannedTasks = new List<PlannedTask>();
@@ -68,6 +70,22 @@ public sealed class DailyPlanBuilder(PlanSettings settings)
             Math.Max(0, settings.CapacityHours - totalHours),
             settings.CapacityHours,
             totalHours > settings.CapacityHours);
+    }
+
+    private static PlanTask[] ApplyCustomOrder(PlanTask[] rankedTasks, IReadOnlyList<int>? customOrder)
+    {
+        if (customOrder is null || customOrder.Count != rankedTasks.Length)
+        {
+            return rankedTasks;
+        }
+
+        var tasksById = rankedTasks.ToDictionary(task => task.Id);
+        var matchesIncludedTasks = customOrder.Distinct().Count() == customOrder.Count
+            && customOrder.All(tasksById.ContainsKey);
+
+        return matchesIncludedTasks
+            ? customOrder.Select(id => tasksById[id]).ToArray()
+            : rankedTasks;
     }
 
     private static string BuildReason(PlanTask task, DateOnly today, bool isOverdue)
