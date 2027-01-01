@@ -1,7 +1,15 @@
+using EMServices.Web.Models.ActivityLog;
+using EMServices.Web.Services.Auth;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace EMServices.Web.Pages.ActivityLog;
 
-public sealed class IndexModel : PageModel
+// Supervisor and admin only (see Program.cs).
+public sealed class IndexModel(AccountStore store) : PageModel
 {
+    [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+    public List<ActivityEntry> Rows { get; set; } = [];
+
+    public void OnGet() => Rows = store.Activity(Q);
 }

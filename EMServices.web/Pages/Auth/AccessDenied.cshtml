@@ -1,0 +1,24 @@
+@page
+@using EMServices.Web.Models.Auth
+@using EMServices.Web.Services.Auth
+@{
+    ViewData["Title"] = "Access denied";
+    // Turn the page they tried to open into a readable name
+    var path = Request.Query["ReturnUrl"].ToString().ToLowerInvariant();
+    var (pageName, who) = path switch
+    {
+        var p when p.StartsWith("/activitylog") => ("Activity Log", "supervisors and admins"),
+        var p when p.StartsWith("/officers") => ("Manage Officers", "supervisors"),
+        var p when p.StartsWith("/admin") => ("Accounts", "admins"),
+        "" => ("This page", "other roles"),
+        _ => ("This page", "officers and supervisors"),
+    };
+    var role = User.IsInRole(Roles.Admin) ? Roles.Admin : User.IsInRole(Roles.Supervisor) ? Roles.Supervisor : Roles.Officer;
+    var home = UserExtensions.HomePage(role);
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Access denied", $"{pageName} · {Roles.Display(role)}"))
+<section class="em-card p-4">
+    <h2 class="h5">You do not have access to this page</h2>
+    <p class="text-secondary">@pageName is available to @who only.</p>
+    <a class="btn-em-primary" asp-page="@home">Back to @(role == Roles.Admin ? "Accounts" : "Today")</a>
+</section>

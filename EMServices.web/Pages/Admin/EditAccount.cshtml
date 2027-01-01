@@ -1,0 +1,56 @@
+@page "{id:int}"
+@model EMServices.Web.Pages.Admin.EditAccountModel
+@using EMServices.Web.Models.Auth
+@{
+    ViewData["Title"] = "Fix account";
+    ViewData["ActiveMenu"] = "Admin";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel($"Fix {Model.Target.Name}'s account", Roles.Display(Model.Target.Role)))
+
+@if (Model.TempPassword is not null)
+{
+    <section class="em-card em-card-success p-4 mb-3">
+        <h2 class="h6 fw-bold">Temporary password</h2>
+        <p class="em-demo-code">@Model.TempPassword</p>
+        <p class="mb-0">Give this to @Model.Target.Name. It is only shown once. They should change it on My Account after signing in.</p>
+    </section>
+}
+
+<div class="em-grid">
+    <section class="em-card p-4">
+        <h2 class="h5">Sign in problems</h2>
+        <p>Status: @(Model.Target.IsLocked ? "Locked" : "Active") · Wrong passwords: @Model.Target.FailedAttempts</p>
+        <div class="em-btn-row">
+            <form method="post" asp-page-handler="Unlock" class="d-flex"><button type="submit" class="btn-em-outline w-100" disabled="@(!Model.Target.IsLocked && Model.Target.FailedAttempts == 0)">Unlock account</button></form>
+            <form method="post" asp-page-handler="ResetPassword" class="d-flex"><button type="submit" class="btn-em-outline w-100">Reset password</button></form>
+        </div>
+    </section>
+
+    <form method="post" asp-page-handler="Save" class="em-card p-4" novalidate>
+        <h2 class="h5">Account details</h2>
+        <label asp-for="Name" class="form-label fw-semibold">Name <span class="em-req">*</span></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name"></span>
+
+        <label asp-for="Role" class="form-label fw-semibold mt-3">Role <span class="em-req">*</span></label>
+        @if (Model.IsSelf)
+        {
+            <select class="form-select" disabled><option>@Roles.Display(Model.Target.Role)</option></select>
+            <input type="hidden" asp-for="Role" />
+            <p class="text-secondary small mt-1 mb-0">You can't change your own role.</p>
+        }
+        else
+        {
+            <select asp-for="Role" class="form-select">
+                @foreach (var r in Roles.All) { <option value="@r">@Roles.Display(r)</option> }
+            </select>
+        }
+        <span asp-validation-for="Role"></span>
+        <p class="text-secondary small mt-2">Changing the role signs that person out. Changing an officer's role removes their buddy pair.</p>
+
+        <div class="em-btn-row">
+            <a class="btn-em-outline" asp-page="/Admin/Index">Cancel</a>
+            <button class="btn-em-primary" type="submit">Save changes</button>
+        </div>
+    </form>
+</div>
