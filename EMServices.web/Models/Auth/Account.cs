@@ -1,22 +1,30 @@
 namespace EMServices.Web.Models.Auth;
 
-// One user account. Saved in App_Data/accounts.json for the prototype.
+// An account as the API sends it (EMServices.api/Dtos/Accounts). No password hash.
 public sealed class Account
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
-    public string PasswordHash { get; set; } = "";
     public string Role { get; set; } = Roles.Officer;
     public int? BuddyId { get; set; }
+    public string? BuddyName { get; set; }
     public int FailedAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-    public bool IsLocked => LockedUntil.HasValue && LockedUntil.Value > DateTime.UtcNow;
+    public bool IsLocked { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
-// The roles. To add one later (e.g. Manager): add it here, give it a policy in Program.cs,
-// and list it on the menu items it should see in Navigation/NavMenu.cs.
+// Result of POST api/accounts/login. Outcome: Ok, NoAccount, WrongPassword or Locked.
+public sealed class LoginResult
+{
+    public string Outcome { get; set; } = "";
+    public Account? Account { get; set; }
+    public int TriesLeft { get; set; }
+    public int SecondsLeft { get; set; }
+}
+
+// The roles. To add one later (e.g. Manager): add it here and in EMServices.api/Models/Entities/Account.cs,
+// give it a policy in Program.cs, and list it on the menu items it should see in Navigation/NavMenu.cs.
 public static class Roles
 {
     public const string Officer = "Officer";

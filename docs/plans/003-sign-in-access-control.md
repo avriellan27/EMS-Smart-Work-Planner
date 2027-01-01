@@ -3,10 +3,10 @@
 ## Goal
 Real sign in for the Smart Work Planner, role based access for Officer, Supervisor and Admin, and the account pages for each role. Replaces `StubCurrentUserService`, so the header shows whoever is signed in.
 
-Out of scope: emailing the verification code (shown on screen in demo mode), Microsoft sign in, a Manager role (added once EM Services confirms what it needs), moving accounts into the API database (see Rules).
+Out of scope: emailing the verification code (shown on screen in demo mode), Microsoft sign in, a Manager role (added once EM Services confirms what it needs).
 
 ## Tables
-Prototype storage is `EMServices.web/App_Data/accounts.json`, made automatically on first run. These become tables when the group database is ready.
+Stored in the shared SQLite database in EMServices.api (see `004-shared-database.md`). The web pages reach it through `Services/Auth/AccountApiClient.cs`.
 
 | Table | Purpose | Key fields |
 |---|---|---|
@@ -44,12 +44,13 @@ Prototype storage is `EMServices.web/App_Data/accounts.json`, made automatically
 - New accounts are always Estate Officer. Only Admin can change a role. Admin can't change their own role.
 - Supervisors manage people (buddies, removing officers). Admins fix accounts but don't assign buddies or see tasks.
 - Every sign in, sign out, lockout, reset, buddy change, deletion and admin fix is written to the activity log.
-- When the group database is ready, only `Services/Auth/AccountStore.cs` needs to change.
+- Lockout, password hashing and the "new accounts are officers" rule run in the API (`Services/Accounts/AccountService.cs`), so they can't be skipped from the web side.
+- If the API isn't running, sign in shows "Server not running" instead of crashing.
 
 ## For teammates
 - Signed in user in a page: `User.Identity.Name`, `User.IsInRole("Supervisor")`, or `User.UserId()` with `@using EMServices.Web.Services.Auth`.
 - Header user: keep using `ICurrentUserService`. It now returns the real user.
-- Log an action: inject `AccountStore` and call `Log(User.Identity!.Name!, "Reassigned: Inspect loose handrail")`.
+- Log an action from a web page: inject `AccountApiClient` and call `await LogAsync(User.Identity!.Name!, "Reassigned: Inspect loose handrail")`. From the API: inject `AccountService` and call `Log(...)`.
 - Hooks: search `Teammates` for where tasks move on account delete and where buddy notifications go.
 
 ## Demo accounts

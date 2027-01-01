@@ -5,50 +5,51 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace EMServices.Web.Pages.Officers;
 
-public sealed class DeleteAccountModel : PageModel
+public sealed class DeleteAccountModel(AccountApiClient api) : PageModel
 {
-    private readonly AccountStore _store;
-    public DeleteAccountModel(AccountStore store) => _store = store;
-
     public Account Officer { get; set; } = null!;
-    public string? BuddyName { get; set; }
-    public List<Account> Others { get; set; } = new();
+    public string? BuddyName => Officer.BuddyName;
+    public List<Account> Others { get; set; } = [];
 
     [BindProperty] public int? ReassignToId { get; set; }
     [BindProperty] public bool Understand { get; set; }
 
-    private bool Load(int id)
+    private async Task<bool> LoadAsync(int id)
     {
-        var o = _store.Get(id);
+        var all = await api.AllAsync();
+        var o = all.FirstOrDefault(a => a.Id == id);
         if (o is null || o.Role != Roles.Officer) return false; // supervisors and admins can't be deleted here
         Officer = o;
-        BuddyName = _store.BuddyName(o);
-        Others = _store.All().Where(a => a.Role == Roles.Officer && a.Id != id).ToList();
+        Others = all.Where(a => a.Role == Roles.Officer && a.Id != id).ToList();
         return true;
     }
 
-    public IActionResult OnGet(int id)
+    public async Task<IActionResult> OnGetAsync(int id)
     {
-        if (!Load(id)) return RedirectToPage("/Officers/Index");
+        if (!await LoadAsync(id)) return RedirectToPage("/Officers/Index");
         ReassignToId = Officer.BuddyId;
         return Page();
     }
 
-    public IActionResult OnPost(int id)
+    public async Task<IActionResult> OnPostAsync(int id)
     {
-        if (!Load(id)) return RedirectToPage("/Officers/Index");
-        var target = ReassignToId is int t ? _store.Get(t) : null;
-        if (target is null || target.Role != Roles.Officer || target.Id == Officer.Id)
+        if (!await LoadAsync(id)) return RedirectToPage("/Officers/Index");
+        var target = Others.FirstOrDefault(a => a.Id == ReassignToId);
+        if (target is null)
             ModelState.AddModelError(nameof(ReassignToId), "Choose who takes over their open tasks.");
         if (!Understand)
             ModelState.AddModelError(nameof(Understand), "Tick the box to confirm.");
         if (!ModelState.IsValid) return Page();
 
         // Teammates (tasks): move this officer's open tasks to target here when tasks are merged.
-        var name = Officer.Name;
-        _store.Delete(Officer);
-        _store.Log(User.Identity!.Name!, $"Deleted account: {name} (open tasks to {target!.Name})");
-        TempData["Done"] = $"{name}'s account was deleted.";
+        var error = await api.DeleteAsync(Officer.Id);
+        if (error is not null)
+        {
+            ModelState.AddModelError(nameof(ReassignToId), error);
+            return Page();
+        }
+        await api.LogAsync(User.Identity!.Name!, $"Deleted account: {Officer.Name} (open tasks to {target!.Name})");
+        TempData["Done"] = $"{Officer.Name}'s account was deleted.";
         return RedirectToPage("/Officers/Index");
     }
 }

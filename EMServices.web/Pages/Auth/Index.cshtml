@@ -20,6 +20,11 @@
     <div class="em-card em-card-success"><strong>@msg.Title</strong><div>@msg.Text</div></div>
 }
 
+@if (Model.ServerError is not null)
+{
+    <div class="em-card em-card-alert" role="alert"><strong>Server not running</strong><div>@Model.ServerError</div></div>
+}
+
 @if (Model.LockedSecondsLeft > 0)
 {
     <div class="em-card em-card-alert" id="lockedBox" role="alert">

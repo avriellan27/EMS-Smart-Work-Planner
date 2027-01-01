@@ -3,19 +3,15 @@ using EMServices.Web.Services.Stubs;
 
 namespace EMServices.Web.Services.Auth;
 
-// Real signed in user. Replaces StubCurrentUserService, so the header shows whoever is signed in.
-public sealed class CurrentUserService(IHttpContextAccessor http, AccountStore store) : ICurrentUserService
+// Real signed in user for the header. Program.cs loads the account from the API once per request
+// (when it checks the sign in cookie) and keeps it in HttpContext.Items.
+public sealed class CurrentUserService(IHttpContextAccessor http) : ICurrentUserService
 {
-    private Account? Me
-    {
-        get
-        {
-            var user = http.HttpContext?.User;
-            return user?.Identity?.IsAuthenticated == true ? store.Get(user.UserId()) : null;
-        }
-    }
+    public const string ItemKey = "ems.currentAccount";
 
-    public string Name => Me?.Name ?? "";
-    public string Role => Me is null ? "" : Roles.Display(Me.Role);
-    public string BuddyName => Me is null ? "" : store.BuddyName(Me) ?? "";
+    public Account? Account => http.HttpContext?.Items[ItemKey] as Account;
+
+    public string Name => Account?.Name ?? "";
+    public string Role => Account is null ? "" : Roles.Display(Account.Role);
+    public string BuddyName => Account?.BuddyName ?? "";
 }
