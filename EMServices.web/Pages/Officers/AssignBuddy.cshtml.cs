@@ -5,25 +5,23 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace EMServices.Web.Pages.Officers;
 
-public sealed class AssignBuddyModel : PageModel
+public sealed class AssignBuddyModel(AccountApiClient api) : PageModel
 {
-    private readonly AccountStore _store;
-    public AssignBuddyModel(AccountStore store) => _store = store;
-
     public Account Officer { get; set; } = null!;
-    public List<Account> Others { get; set; } = new();
+    public List<Account> Others { get; set; } = [];
 
     [BindProperty] public int? BuddyId { get; set; }
     [BindProperty] public bool Understand { get; set; }
 
-    public string? BuddyOf(Account a) => _store.BuddyName(a);
+    public string? BuddyOf(Account a) => a.BuddyName;
 
-    private bool Load(int id)
+    private async Task<bool> LoadAsync(int id)
     {
-        var o = _store.Get(id);
+        var all = await api.AllAsync();
+        var o = all.FirstOrDefault(a => a.Id == id);
         if (o is null || o.Role != Roles.Officer) return false;
         Officer = o;
-        Others = _store.All().Where(a => a.Role == Roles.Officer && a.Id != id).ToList();
+        Others = all.Where(a => a.Role == Roles.Officer && a.Id != id).ToList();
         return true;
     }
 
@@ -31,24 +29,23 @@ public sealed class AssignBuddyModel : PageModel
     public List<string> BrokenPairs(Account chosen)
     {
         var list = new List<string>();
-        foreach (var a in new[] { Officer, chosen })
-            if (a.BuddyId is int bid && bid != (a == Officer ? chosen.Id : Officer.Id) && _store.Get(bid) is Account old)
-                list.Add($"{old.Name} will lose {a.Name} as buddy.");
+        if (Officer.BuddyName is string ob && Officer.BuddyId != chosen.Id) list.Add($"{ob} will lose {Officer.Name} as buddy.");
+        if (chosen.BuddyName is string cb && chosen.BuddyId != Officer.Id) list.Add($"{cb} will lose {chosen.Name} as buddy.");
         return list;
     }
 
-    public IActionResult OnGet(int id)
+    public async Task<IActionResult> OnGetAsync(int id)
     {
-        if (!Load(id)) return RedirectToPage("/Officers/Index");
+        if (!await LoadAsync(id)) return RedirectToPage("/Officers/Index");
         BuddyId = Officer.BuddyId;
         return Page();
     }
 
-    public IActionResult OnPost(int id)
+    public async Task<IActionResult> OnPostAsync(int id)
     {
-        if (!Load(id)) return RedirectToPage("/Officers/Index");
-        var chosen = BuddyId is int b ? _store.Get(b) : null;
-        if (chosen is null || chosen.Role != Roles.Officer || chosen.Id == Officer.Id)
+        if (!await LoadAsync(id)) return RedirectToPage("/Officers/Index");
+        var chosen = Others.FirstOrDefault(a => a.Id == BuddyId);
+        if (chosen is null)
         {
             ModelState.AddModelError(nameof(BuddyId), "Choose an officer.");
             return Page();
@@ -61,9 +58,14 @@ public sealed class AssignBuddyModel : PageModel
             return Page();
         }
 
-        _store.PairBuddies(Officer, chosen);
+        var error = await api.PairBuddiesAsync(Officer.Id, chosen.Id);
+        if (error is not null)
+        {
+            ModelState.AddModelError(nameof(BuddyId), error);
+            return Page();
+        }
         // Teammates: send a notification to both officers here when notifications are merged.
-        _store.Log(User.Identity!.Name!, $"Assigned buddy: {Officer.Name} and {chosen.Name}");
+        await api.LogAsync(User.Identity!.Name!, $"Assigned buddy: {Officer.Name} and {chosen.Name}");
         TempData["Done"] = $"{Officer.Name} and {chosen.Name} are now each other's buddy.";
         return RedirectToPage("/Officers/Index");
     }

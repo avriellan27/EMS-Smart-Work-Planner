@@ -51,17 +51,19 @@ namespace EMServices.Web
                     o.Cookie.HttpOnly = true;
                     o.ExpireTimeSpan = TimeSpan.FromMinutes(IdleMinutes);
                     o.SlidingExpiration = true;
-                    // If an account is deleted or its role changed, sign that person out straight away.
+                    // Every request: load the account from the API. If it was deleted or its role changed, sign that person out.
                     o.Events.OnValidatePrincipal = async ctx =>
                     {
-                        var store = ctx.HttpContext.RequestServices.GetRequiredService<AccountStore>();
+                        var api = ctx.HttpContext.RequestServices.GetRequiredService<AccountApiClient>();
                         var principal = ctx.Principal!;
-                        var acc = store.Get(int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!));
+                        var acc = await api.GetAsync(int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!));
                         if (acc is null || acc.Role != principal.FindFirstValue(ClaimTypes.Role))
                         {
                             ctx.RejectPrincipal();
                             await ctx.HttpContext.SignOutAsync();
+                            return;
                         }
+                        ctx.HttpContext.Items[CurrentUserService.ItemKey] = acc; // used by the header
                     };
                 });
 
@@ -74,7 +76,10 @@ namespace EMServices.Web
             });
 
             builder.Services.AddHttpContextAccessor();
-            builder.Services.AddSingleton<AccountStore>();
+            builder.Services.AddHttpClient<AccountApiClient>(client =>
+            {
+                client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/");
+            });
             builder.Services.AddScoped<Services.Stubs.ICurrentUserService, CurrentUserService>();
 
             builder.Services.AddHttpClient<Services.Today.TodayApiClient>(client =>

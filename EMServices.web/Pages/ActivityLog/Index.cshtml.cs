@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace EMServices.Web.Pages.ActivityLog;
 
 // Supervisor and admin only (see Program.cs).
-public sealed class IndexModel(AccountStore store) : PageModel
+public sealed class IndexModel(AccountApiClient api) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string? Q { get; set; }
     public List<ActivityEntry> Rows { get; set; } = [];
 
-    public void OnGet() => Rows = store.Activity(Q);
+    public async Task OnGetAsync() => Rows = await api.ActivityAsync(Q);
 }

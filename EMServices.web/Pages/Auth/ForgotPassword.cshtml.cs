@@ -5,16 +5,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace EMServices.Web.Pages.Auth;
 
 // 3 steps: find account, verify code, set new password.
-public sealed class ForgotPasswordModel : PageModel
+public sealed class ForgotPasswordModel(AccountApiClient api, IConfiguration config) : PageModel
 {
-    private readonly AccountStore _store;
-    private readonly bool _demoMode;
-
-    public ForgotPasswordModel(AccountStore store, IConfiguration config)
-    {
-        _store = store;
-        _demoMode = config.GetValue("DemoMode", true);
-    }
+    private readonly bool _demoMode = config.GetValue("DemoMode", true);
+    private const string VerifiedKey = "reset.verifiedUser";
 
     [BindProperty] public string? Name { get; set; }
     [BindProperty] public string? Code { get; set; }
@@ -25,8 +19,6 @@ public sealed class ForgotPasswordModel : PageModel
     public string AccountName { get; set; } = "";
     public string? DemoCode { get; set; }
 
-    private const string VerifiedKey = "reset.verifiedUser";
-
     public void OnGet()
     {
         HttpContext.Session.Remove(VerifiedKey);
@@ -34,21 +26,25 @@ public sealed class ForgotPasswordModel : PageModel
     }
 
     // Step 1
-    public IActionResult OnPostFind()
+    public async Task<IActionResult> OnPostFindAsync()
     {
         if (string.IsNullOrWhiteSpace(Name))
+        {
             ModelState.AddModelError(nameof(Name), "Enter the name you use to sign in.");
-        else if (_store.Find(Name) is null)
+            return Page();
+        }
+        var account = await api.FindAsync(Name);
+        if (account is null)
+        {
             ModelState.AddModelError(nameof(Name), "No account found with that name.");
-        if (!ModelState.IsValid) return Page();
-
-        var account = _store.Find(Name!)!;
+            return Page();
+        }
         VerificationCode.Start(HttpContext.Session, account.Id, VerificationCode.Reset);
-        return ShowStep(2, account.Id);
+        return await ShowStepAsync(2, account.Id);
     }
 
     // Step 2
-    public IActionResult OnPostVerify()
+    public async Task<IActionResult> OnPostVerifyAsync()
     {
         var id = VerificationCode.PendingUser(HttpContext.Session, VerificationCode.Reset);
         var error = VerificationCode.Check(HttpContext.Session, VerificationCode.Reset, Code, out var restart);
@@ -56,45 +52,49 @@ public sealed class ForgotPasswordModel : PageModel
         if (error is not null)
         {
             ModelState.AddModelError(nameof(Code), error);
-            return ShowStep(2, id!.Value);
+            return await ShowStepAsync(2, id!.Value);
         }
         VerificationCode.Clear(HttpContext.Session);
         HttpContext.Session.SetInt32(VerifiedKey, id!.Value);
-        return ShowStep(3, id.Value);
+        return await ShowStepAsync(3, id.Value);
     }
 
-    public IActionResult OnPostResend()
+    public async Task<IActionResult> OnPostResendAsync()
     {
         var id = VerificationCode.PendingUser(HttpContext.Session, VerificationCode.Reset);
         if (id is null) return RedirectToPage();
         VerificationCode.Start(HttpContext.Session, id.Value, VerificationCode.Reset);
-        return ShowStep(2, id.Value);
+        return await ShowStepAsync(2, id.Value);
     }
 
     // Step 3
-    public IActionResult OnPostReset()
+    public async Task<IActionResult> OnPostResetAsync()
     {
         var id = HttpContext.Session.GetInt32(VerifiedKey);
-        var account = id is int i ? _store.Get(i) : null;
+        var account = id is int i ? await api.GetAsync(i) : null;
         if (account is null) return RedirectToPage();
 
         if ((NewPassword ?? "").Length < 5)
             ModelState.AddModelError(nameof(NewPassword), "Use at least 5 characters.");
         else if (NewPassword != ConfirmPassword)
             ModelState.AddModelError(nameof(ConfirmPassword), "Passwords do not match.");
-        if (!ModelState.IsValid) return ShowStep(3, account.Id);
+        if (!ModelState.IsValid) return await ShowStepAsync(3, account.Id);
 
-        _store.SetPassword(account, NewPassword!);
-        _store.Update(account, a => { a.FailedAttempts = 0; a.LockedUntil = null; }); // also unlocks
-        _store.Log(account.Name, "Password reset");
+        var error = await api.SetPasswordAsync(account.Id, NewPassword!); // also unlocks the account
+        if (error is not null)
+        {
+            ModelState.AddModelError(nameof(NewPassword), error);
+            return await ShowStepAsync(3, account.Id);
+        }
+        await api.LogAsync(account.Name, "Password reset");
         HttpContext.Session.Remove(VerifiedKey);
         return RedirectToPage("/Auth/Index", new { reason = "updated" });
     }
 
-    private IActionResult ShowStep(int step, int accountId)
+    private async Task<IActionResult> ShowStepAsync(int step, int accountId)
     {
         Step = step;
-        AccountName = _store.Get(accountId)?.Name ?? "";
+        AccountName = (await api.GetAsync(accountId))?.Name ?? "";
         DemoCode = step == 2 && _demoMode ? VerificationCode.DemoCode(HttpContext.Session) : null;
         return Page();
     }

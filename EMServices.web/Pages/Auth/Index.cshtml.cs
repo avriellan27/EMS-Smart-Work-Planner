@@ -1,15 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using EMServices.Web.Models.Auth;
 using EMServices.Web.Services.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace EMServices.Web.Pages.Auth;
 
-// Sign in step 1: name and password, with lockout after 3 wrong passwords.
-public sealed class IndexModel(AccountStore store) : PageModel
+// Sign in step 1: name and password. The API checks the password and handles lockout.
+public sealed class IndexModel(AccountApiClient api) : PageModel
 {
-    public const int MaxTries = 3;      // wrong passwords before lockout
-    public const int LockSeconds = 60;  // how long the account stays locked
+    public const int MaxTries = 3;      // shown on the page; the rule itself is in EMServices.api AccountService
+    public const int LockSeconds = 60;
 
     public sealed class InputModel
     {
@@ -24,52 +25,44 @@ public sealed class IndexModel(AccountStore store) : PageModel
     [BindProperty] public InputModel Input { get; set; } = new();
     [BindProperty(SupportsGet = true)] public string? Reason { get; set; } // message from another page
     public int LockedSecondsLeft { get; set; }
+    public string? ServerError { get; set; }
 
     public IActionResult OnGet() => User.Identity?.IsAuthenticated == true ? Redirect("/") : Page();
 
-    public IActionResult OnPost()
+    public async Task<IActionResult> OnPostAsync()
     {
         if (!ModelState.IsValid) return Page();
 
-        var account = store.Find(Input.Name);
-        if (account is null)
-        {
-            ModelState.AddModelError("Input.Name", "No account found with that name.");
-            return Page();
-        }
+        LoginResult result;
+        try { result = await api.LoginAsync(Input.Name, Input.Password); }
+        catch (HttpRequestException) { ServerError = ApiDown; return Page(); }
 
-        if (account.IsLocked)
+        switch (result.Outcome)
         {
-            LockedSecondsLeft = (int)Math.Ceiling((account.LockedUntil!.Value - DateTime.UtcNow).TotalSeconds);
-            return Page();
-        }
-
-        if (!store.CheckPassword(account, Input.Password))
-        {
-            var tries = account.FailedAttempts + 1;
-            if (tries >= MaxTries)
-            {
-                store.Update(account, a => { a.FailedAttempts = 0; a.LockedUntil = DateTime.UtcNow.AddSeconds(LockSeconds); });
-                store.Log(account.Name, $"Account locked after {MaxTries} wrong passwords");
-                LockedSecondsLeft = LockSeconds;
+            case "NoAccount":
+                ModelState.AddModelError("Input.Name", "No account found with that name.");
                 return Page();
-            }
-            store.Update(account, a => a.FailedAttempts = tries);
-            var left = MaxTries - tries;
-            ModelState.AddModelError("Input.Password", $"Wrong password. {left} {(left == 1 ? "try" : "tries")} left.");
-            return Page();
+            case "WrongPassword":
+                ModelState.AddModelError("Input.Password",
+                    $"Wrong password. {result.TriesLeft} {(result.TriesLeft == 1 ? "try" : "tries")} left.");
+                return Page();
+            case "Locked":
+                LockedSecondsLeft = result.SecondsLeft;
+                return Page();
         }
 
-        store.Update(account, a => { a.FailedAttempts = 0; a.LockedUntil = null; });
-        VerificationCode.Start(HttpContext.Session, account.Id, VerificationCode.Login);
+        VerificationCode.Start(HttpContext.Session, result.Account!.Id, VerificationCode.Login);
         return RedirectToPage("/Auth/Verify");
     }
 
     // Demo only: "Reset demo data" button
-    public IActionResult OnPostResetDemo()
+    public async Task<IActionResult> OnPostResetDemoAsync()
     {
-        store.Reset();
+        try { await api.ResetDemoAsync(); }
+        catch (HttpRequestException) { ServerError = ApiDown; return Page(); }
         HttpContext.Session.Clear();
         return RedirectToPage();
     }
+
+    public const string ApiDown = "Can't reach the server. Make sure EMServices.api is running (dotnet run in EMServices.api).";
 }

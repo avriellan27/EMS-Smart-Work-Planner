@@ -5,32 +5,25 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace EMServices.Web.Pages.Auth;
 
-// "My account": details, change password, sign out.
-public sealed class AccountModel : PageModel
+// "My Account": details, change password, sign out.
+public sealed class AccountModel(AccountApiClient api) : PageModel
 {
-    private readonly AccountStore _store;
-    public AccountModel(AccountStore store) => _store = store;
-
     public Account Me { get; set; } = null!;
-    public string? BuddyName { get; set; }
+    public string? BuddyName => Me.BuddyName;
     public string? Success { get; set; }
 
     [BindProperty] public string? CurrentPassword { get; set; }
     [BindProperty] public string? NewPassword { get; set; }
     [BindProperty] public string? ConfirmPassword { get; set; }
 
-    private void Load()
-    {
-        Me = _store.Get(User.UserId())!;
-        BuddyName = _store.BuddyName(Me);
-    }
+    private async Task LoadAsync() => Me = (await api.GetAsync(User.UserId()))!;
 
-    public void OnGet() => Load();
+    public async Task OnGetAsync() => await LoadAsync();
 
-    public IActionResult OnPostChangePassword()
+    public async Task<IActionResult> OnPostChangePasswordAsync()
     {
-        Load();
-        if (string.IsNullOrEmpty(CurrentPassword) || !_store.CheckPassword(Me, CurrentPassword))
+        await LoadAsync();
+        if (string.IsNullOrEmpty(CurrentPassword) || !await api.CheckPasswordAsync(Me.Id, CurrentPassword))
             ModelState.AddModelError(nameof(CurrentPassword), "Current password is wrong.");
         if ((NewPassword ?? "").Length < 5)
             ModelState.AddModelError(nameof(NewPassword), "Use at least 5 characters.");
@@ -38,8 +31,8 @@ public sealed class AccountModel : PageModel
             ModelState.AddModelError(nameof(ConfirmPassword), "Passwords do not match.");
         if (!ModelState.IsValid) return Page();
 
-        _store.SetPassword(Me, NewPassword!);
-        _store.Log(Me.Name, "Changed own password");
+        await api.SetPasswordAsync(Me.Id, NewPassword!);
+        await api.LogAsync(Me.Name, "Changed own password");
         Success = "Password changed.";
         ModelState.Clear();
         CurrentPassword = NewPassword = ConfirmPassword = null;
