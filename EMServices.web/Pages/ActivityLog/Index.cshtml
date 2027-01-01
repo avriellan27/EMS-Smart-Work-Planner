@@ -3,6 +3,23 @@
 @{
     ViewData["Title"] = "Activity Log";
     ViewData["ActiveMenu"] = "ActivityLog";
+    var sg = TimeZoneInfo.FindSystemTimeZoneById("Asia/Singapore");
 }
-@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Activity Log", "Review recent activity."))
-@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Activity Log", "Who did what, and when. Supervisor and admin access only."))
+
+<form method="get" class="em-card p-3 mb-3">
+    <label for="q" class="form-label fw-semibold">Search</label>
+    <input id="q" name="q" value="@Model.Q" class="form-control" placeholder="Search actions or people" />
+</form>
+
+@if (Model.Rows.Count == 0)
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateModel("No activity found", "Nothing matches your search."))
+}
+@foreach (var e in Model.Rows)
+{
+    <div class="em-card p-3 mb-2 em-log-item">
+        <strong>@e.Action</strong>
+        <span class="em-log-meta">@e.UserName · @TimeZoneInfo.ConvertTimeFromUtc(e.At, sg).ToString("d MMM yyyy, h:mm tt")</span>
+    </div>
+}

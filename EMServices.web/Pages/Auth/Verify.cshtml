@@ -1,0 +1,31 @@
+@page
+@model EMServices.Web.Pages.Auth.VerifyModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Verify it's you";
+}
+
+<h1>Verify it's you</h1>
+<p class="lead">Enter the 6 digit code for @Model.Name.</p>
+
+@if (Model.DemoCode is not null)
+{
+    @* Demo only: the real build emails the code instead *@
+    <div class="em-card em-card-alert">
+        <div class="fw-semibold">Demo verification code</div>
+        <p class="em-demo-code">@Model.DemoCode</p>
+    </div>
+}
+
+<form method="post" class="em-card" novalidate>
+    <label asp-for="Code" class="form-label fw-semibold">Verification code <span class="em-req">*</span></label>
+    <input asp-for="Code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 digit code" />
+    <span asp-validation-for="Code"></span>
+    <div class="em-btn-row">
+        <button class="btn-em-primary" type="submit">Verify and continue</button>
+        <button class="btn-em-outline" type="submit" asp-page-handler="Resend">Resend code</button>
+    </div>
+    @if (Model.Message is not null) { <p class="text-secondary small mt-2 mb-0">@Model.Message</p> }
+</form>
+
+<div class="em-card"><div class="em-btn-row mt-0"><a class="btn-em-outline" asp-page="/Auth/Index">Back to sign in</a></div></div>

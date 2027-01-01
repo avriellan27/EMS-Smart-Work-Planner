@@ -1,0 +1,44 @@
+@page
+@model EMServices.Web.Pages.Auth.AccountModel
+@using EMServices.Web.Models.Auth
+@{
+    ViewData["Title"] = "My Account";
+    ViewData["ActiveMenu"] = "Account";
+    var sg = TimeZoneInfo.FindSystemTimeZoneById("Asia/Singapore");
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("My Account", $"{Model.Me.Name} · {Roles.Display(Model.Me.Role)}"))
+
+<div class="em-grid">
+    <section class="em-card p-4">
+        <h2 class="h5">Details</h2>
+        <p class="mb-1"><strong>Name:</strong> @Model.Me.Name</p>
+        <p class="mb-1"><strong>Role:</strong> @Roles.Display(Model.Me.Role)</p>
+        @if (Model.Me.Role == Roles.Officer)
+        {
+            <p class="mb-1"><strong>Buddy:</strong> @(Model.BuddyName ?? "Not assigned yet. Your supervisor will assign one.")</p>
+        }
+        <p class="mb-1"><strong>Account created:</strong> @TimeZoneInfo.ConvertTimeFromUtc(Model.Me.CreatedAt, sg).ToString("d MMM yyyy")</p>
+        <p class="text-secondary small mt-2 mb-0">To change your name or role, ask an admin.</p>
+    </section>
+
+    <form method="post" asp-page-handler="ChangePassword" class="em-card p-4" novalidate>
+        <h2 class="h5">Change password</h2>
+        @if (Model.Success is not null) { <p class="text-success small">@Model.Success</p> }
+        <label asp-for="CurrentPassword" class="form-label fw-semibold">Current password <span class="em-req">*</span></label>
+        <input asp-for="CurrentPassword" type="password" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="CurrentPassword"></span>
+        <label asp-for="NewPassword" class="form-label fw-semibold mt-3">New password <span class="em-req">*</span></label>
+        <input asp-for="NewPassword" type="password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="NewPassword"></span>
+        <label asp-for="ConfirmPassword" class="form-label fw-semibold mt-3">Confirm new password <span class="em-req">*</span></label>
+        <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword"></span>
+        <div class="em-btn-row"><button class="btn-em-primary" type="submit">Update password</button></div>
+    </form>
+</div>
+
+<form method="post" asp-page="/Auth/SignOut" class="em-card p-4 mt-3">
+    <h2 class="h5">Sign out</h2>
+    <p class="text-secondary">Sign out of Smart Work Planner on this device.</p>
+    <button type="submit" class="btn-em-primary">Sign out</button>
+</form>

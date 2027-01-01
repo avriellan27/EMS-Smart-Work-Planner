@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/EMServices.web.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
 </head>
 <body>
     <header class="em-app-header">
@@ -35,14 +36,16 @@
                     <span class="em-notification-count" aria-hidden="true">@unreadCount</span>
                 </a>
                 <span class="em-header-divider" aria-hidden="true"></span>
-                <div class="em-user-block">
+                <a class="em-user-block text-decoration-none" asp-page="/Auth/Account" aria-label="My account">
                     <span class="em-user-name">@CurrentUserService.Name</span>
-                    <span class="em-user-meta">@CurrentUserService.Role · Buddy: @CurrentUserService.BuddyName</span>
-                </div>
-                <a class="em-logout-button" asp-page="/Auth/Index" aria-label="Logout">
-                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                    <span>Logout</span>
+                    <span class="em-user-meta">@CurrentUserService.Role@(string.IsNullOrEmpty(CurrentUserService.BuddyName) ? "" : " · Buddy: " + CurrentUserService.BuddyName)</span>
                 </a>
+                <form method="post" asp-page="/Auth/SignOut" class="m-0">
+                    <button type="submit" class="em-logout-button" aria-label="Logout">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
             </div>
         </div>
         @await Html.PartialAsync("_MenuDropdown")
@@ -56,6 +59,11 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/menu.js" asp-append-version="true"></script>
     <script src="~/js/toast.js" asp-append-version="true"></script>
+    @* Faith: idle sign out (warning at 4 minutes, sign out at 5) *@
+    <form method="post" asp-page="/Auth/SignOut" id="idleSignOutForm" hidden>
+        <input type="hidden" name="reason" value="idle" />
+    </form>
+    <script src="~/js/auth/idle.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

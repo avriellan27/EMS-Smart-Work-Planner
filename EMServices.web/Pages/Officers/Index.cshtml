@@ -1,0 +1,39 @@
+@page
+@using EMServices.Web.Models.Auth
+@using EMServices.Web.Services.Auth
+@inject AccountStore Store
+@{
+    ViewData["Title"] = "Manage Officers";
+    ViewData["ActiveMenu"] = "Officers";
+    var all = Store.All();
+    var officers = all.Where(a => a.Role == Roles.Officer).ToList();
+    var supervisors = all.Where(a => a.Role == Roles.Supervisor).ToList();
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Manage Officers", "Assign buddies and remove officer accounts."))
+
+@if (TempData["Done"] is string done) { <div class="em-card em-card-success p-3 mb-3">@done</div> }
+
+<div class="em-grid">
+    @foreach (var o in officers)
+    {
+        var buddy = Store.BuddyName(o);
+        <section class="em-card p-4">
+            <h2 class="h5 mb-1">@o.Name</h2>
+            <p class="text-secondary mb-1">Estate Officer</p>
+            <p class="mb-2">Buddy: @(buddy ?? "Not assigned")</p>
+            @if (buddy is null) { <span class="em-tag em-tag-locked">Needs a buddy</span> }
+            <div class="em-btn-row">
+                <a class="btn-em-outline" asp-page="/Officers/AssignBuddy" asp-route-id="@o.Id">Change buddy</a>
+                <a class="btn-em-outline" asp-page="/Officers/DeleteAccount" asp-route-id="@o.Id">Delete account</a>
+            </div>
+        </section>
+    }
+    @foreach (var s in supervisors)
+    {
+        <section class="em-card p-4">
+            <h2 class="h5 mb-1">@s.Name</h2>
+            <span class="em-tag">Supervisor</span>
+            <p class="text-secondary small mt-2 mb-0">Supervisor accounts can't be deleted here.</p>
+        </section>
+    }
+</div>
