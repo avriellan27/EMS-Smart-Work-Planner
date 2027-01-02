@@ -1,0 +1,43 @@
+@model EMServices.Web.Models.Insights.InsightsSuggestionsModel
+<section class="insights-panel em-card" aria-labelledby="insights-suggestions-heading">
+    <div class="insights-section-heading">
+        <div>
+            <h2 id="insights-suggestions-heading">Suggestions</h2>
+            <p>Sample and advisory only; these controls do not change tasks.</p>
+        </div>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="insights-empty-inline">There are no suggestions for this selection.</p>
+    }
+    else
+    {
+        <ul class="insights-suggestion-list">
+            @foreach (var suggestion in Model.Items)
+            {
+                <li class="insights-suggestion">
+                    <div>
+                        <h3>@suggestion.Title</h3>
+                        <p>@suggestion.Detail</p>
+                        @if (!string.IsNullOrWhiteSpace(suggestion.Category))
+                        {
+                            <span class="insights-suggestion-category">@(suggestion.Category == "ResidentUrgent" ? "Resident Urgent" : suggestion.Category)</span>
+                        }
+                    </div>
+                    <form method="post" asp-page-handler="Toggle" class="insights-toggle-form">
+                        <input type="hidden" name="id" value="@suggestion.Id" />
+                        <input type="hidden" name="from" value="@Model.From.ToString("yyyy-MM-dd")" />
+                        <input type="hidden" name="to" value="@Model.To.ToString("yyyy-MM-dd")" />
+                        @if (Model.OfficerId is int officerId)
+                        {
+                            <input type="hidden" name="officerId" value="@officerId" />
+                        }
+                        <button type="submit" class="@(suggestion.IsEnabled ? "insights-toggle-enabled" : "insights-toggle-disabled")" aria-label="@(suggestion.IsEnabled ? "Disable" : "Enable") suggestion: @suggestion.Title">
+                            @(suggestion.IsEnabled ? "Enabled" : "Disabled")
+                        </button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+</section>

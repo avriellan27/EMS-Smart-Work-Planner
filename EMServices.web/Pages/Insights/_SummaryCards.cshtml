@@ -1,0 +1,24 @@
+@model EMServices.Web.Models.Insights.InsightsSummaryModel
+<section class="insights-summary" aria-label="Work summary">
+    <article class="insights-stat-card">
+        <span class="insights-stat-label">Total units</span>
+        <strong class="insights-stat-value">@Model.TotalUnits.ToString("N0")</strong>
+    </article>
+    <article class="insights-stat-card">
+        <span class="insights-stat-label">Tasks in period</span>
+        <strong class="insights-stat-value">@Model.TaskCount.ToString("N0")</strong>
+    </article>
+    <article class="insights-stat-card">
+        <span class="insights-stat-label">Tasks completed</span>
+        <strong class="insights-stat-value">@Model.CompletedTaskCount.ToString("N0")</strong>
+        <span class="insights-stat-label">@Model.CompletionRate.ToString("0.##")% completion rate</span>
+    </article>
+    <article class="insights-stat-card">
+        <span class="insights-stat-label">Completed units</span>
+        <strong class="insights-stat-value">@Model.CompletedUnits.ToString("N0")</strong>
+    </article>
+    <article class="insights-stat-card">
+        <span class="insights-stat-label">Date range</span>
+        <strong class="insights-stat-value insights-stat-date">@Model.From.ToString("d MMM yyyy") – @Model.To.ToString("d MMM yyyy")</strong>
+    </article>
+</section>

@@ -4,5 +4,78 @@
     ViewData["Title"] = "Insights";
     ViewData["ActiveMenu"] = "Insights";
 }
-@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Insights", "Explore operational insights."))
-@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
+<link rel="stylesheet" href="~/css/insights.css" asp-append-version="true" />
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Insights", Model.IsSupervisor ? "Team work trends and workload." : "Your work trends and workload."))
+
+@if (!string.IsNullOrWhiteSpace(Model.FeedbackMessage))
+{
+    <p class="insights-feedback @(Model.FeedbackKind == "error" ? "insights-feedback-error" : "insights-feedback-success")" role="@(Model.FeedbackKind == "error" ? "alert" : "status")" aria-live="@(Model.FeedbackKind == "error" ? "assertive" : "polite")">@Model.FeedbackMessage</p>
+}
+
+<form method="get" class="insights-filter em-card" id="insights-filter-form" aria-label="Filter insights">
+    <div class="insights-filter-field">
+        <label for="insights-from">From</label>
+        <input id="insights-from" name="from" type="date" value="@Model.FromDate" required />
+    </div>
+    <div class="insights-filter-field">
+        <label for="insights-to">To</label>
+        <input id="insights-to" name="to" type="date" value="@Model.ToDate" required />
+    </div>
+    @if (Model.IsSupervisor)
+    {
+        <div class="insights-filter-field insights-officer-filter">
+            <label for="insights-officer">Officer</label>
+            <select id="insights-officer" name="officerId" aria-describedby="insights-officer-help">
+                <option value="">All officers</option>
+                @foreach (var officer in Model.Officers)
+                {
+                    if (Model.SelectedOfficerId == officer.Id)
+                    {
+                        <option value="@officer.Id" selected>@officer.Name</option>
+                    }
+                    else
+                    {
+                        <option value="@officer.Id">@officer.Name</option>
+                    }
+                }
+            </select>
+            <span id="insights-officer-help" class="insights-help">Select All officers or one officer.</span>
+        </div>
+    }
+    <div class="insights-filter-actions">
+        <button type="submit" class="btn-em-primary">Apply filters</button>
+        <button type="submit" class="btn-em-outline" asp-page-handler="Export" data-export="true">Export CSV</button>
+    </div>
+    <p class="insights-loading" id="insights-loading" role="status" aria-live="polite" hidden>Loading insights…</p>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <section class="insights-error em-card" role="alert" aria-labelledby="insights-error-title">
+        <div>
+            <h2 id="insights-error-title">Insights are unavailable</h2>
+            <p>@Model.ErrorMessage</p>
+        </div>
+        <button type="submit" form="insights-filter-form" class="btn-em-outline">Retry</button>
+    </section>
+}
+else if (Model.Summary is not null && Model.Categories is not null && Model.Workload is not null && Model.Suggestions is not null)
+{
+    <p class="insights-scope-label" aria-live="polite">@(Model.IsSupervisor ? $"Team insights · {Model.ScopeLabel}" : "My insights") · @Model.Summary.From.ToString("d MMM yyyy") – @Model.Summary.To.ToString("d MMM yyyy")</p>
+    <p class="insights-sample-note">Sample data only. Task history, assignments, and unit values are not yet backed by a persisted task model.</p>
+    @await Html.PartialAsync("_SummaryCards", Model.Summary)
+    @if (Model.IsEmpty)
+    {
+        @await Html.PartialAsync("_EmptyState")
+    }
+    @await Html.PartialAsync("_CategoryBreakdown", Model.Categories)
+    @if (Model.IsSupervisor)
+    {
+        @await Html.PartialAsync("_WorkloadTable", Model.Workload)
+    }
+    @await Html.PartialAsync("_Suggestions", Model.Suggestions)
+}
+
+@section Scripts {
+    <script src="~/js/insights.js" asp-append-version="true"></script>
+}

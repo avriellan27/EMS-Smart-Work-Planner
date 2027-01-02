@@ -31,6 +31,9 @@ namespace EMServices.api
             builder.Services.AddDbContext<EMServices.Api.Data.EmsDbContext>(o =>
                 o.UseSqlite($"Data Source={Path.Combine(dbFolder, "ems.db")}"));
             builder.Services.AddScoped<EMServices.Api.Services.Accounts.AccountService>();
+            builder.Services.AddScoped<EMServices.Api.Services.Insights.IInsightsDataSource, EMServices.Api.Services.Insights.SampleInsightsDataSource>();
+            builder.Services.AddSingleton<EMServices.Api.Services.Insights.IInsightsSuggestionStore, EMServices.Api.Services.Insights.InMemoryInsightsSuggestionStore>();
+            builder.Services.AddScoped<EMServices.Api.Services.Insights.InsightsService>();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 

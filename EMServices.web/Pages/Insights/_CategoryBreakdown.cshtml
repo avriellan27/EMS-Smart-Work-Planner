@@ -1,0 +1,96 @@
+@model EMServices.Web.Models.Insights.InsightsCategoriesModel
+@{
+    const double Circumference = 289.026524;
+    var totalUnits = Model.Categories.Sum(category => category.Units);
+    var categoriesWithWork = Model.Categories.Where(category => category.Units > 0).ToArray();
+    var summary = string.Join(", ", Model.Categories.Select(category =>
+    {
+        var label = category.Category == "ResidentUrgent" ? "Resident Urgent" : category.Category;
+        return $"{label} {category.SharePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    }));
+    var offset = 0d;
+}
+<section class="insights-panel em-card" aria-labelledby="insights-category-heading" id="insights-category-chart">
+    <div class="insights-section-heading">
+        <div>
+            <h2 id="insights-category-heading">Work by category</h2>
+            <p>Split of work types by units for the selected period.</p>
+        </div>
+    </div>
+    <div class="insights-chart-toggle" role="group" aria-label="Category chart view">
+        <button type="button" class="insights-chart-toggle-button is-selected" data-insights-view="all" aria-pressed="true">All work</button>
+        <button type="button" class="insights-chart-toggle-button" data-insights-view="completed" aria-pressed="false">Completed</button>
+    </div>
+    <div class="insights-chart-empty" role="status" data-chart-empty hidden="@(totalUnits > 0 ? "hidden" : null)">
+        <span class="bi bi-inbox" aria-hidden="true"></span>
+        <p data-chart-empty-message>No work in this period.</p>
+    </div>
+    <div class="insights-chart-layout" data-chart-layout hidden="@(totalUnits == 0 ? "hidden" : null)">
+        <div class="insights-donut-wrap">
+            <svg class="insights-donut" viewBox="0 0 120 120" role="group" aria-label="Work by category: @summary">
+                <circle class="insights-donut-track" cx="60" cy="60" r="46" aria-hidden="true" />
+                @foreach (var category in categoriesWithWork)
+                {
+                    var label = category.Category == "ResidentUrgent" ? "Resident Urgent" : category.Category;
+                    var colorClass = category.Category switch
+                    {
+                        "Safety" => "insights-donut-safety",
+                        "ResidentUrgent" => "insights-donut-urgent",
+                        _ => "insights-donut-maintenance"
+                    };
+                    var segmentLength = Circumference * (double)category.SharePercent / 100d;
+                    var dashArray = $"{segmentLength.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} {Circumference.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}";
+                    var dashOffset = (-offset).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+                    <circle class="insights-donut-segment @colorClass" cx="60" cy="60" r="46"
+                            stroke-dasharray="@dashArray" stroke-dashoffset="@dashOffset" transform="rotate(-90 60 60)"
+                            tabindex="0" role="img" data-chart-category="@label"
+                            data-units="@category.Units" data-tasks="@category.TaskCount"
+                            data-completed-units="@category.CompletedUnits" data-completed-tasks="@category.CompletedTaskCount"
+                            aria-label="@label: @category.Units.ToString("N0") units, @category.SharePercent.ToString("0.##") percent"
+                            data-chart-tooltip="@label · @category.Units.ToString("N0") units · @category.SharePercent.ToString("0.##")%">
+                        <title>@label: @category.Units.ToString("N0") units, @category.SharePercent.ToString("0.##")%</title>
+                    </circle>
+                    offset += segmentLength;
+                }
+                <circle class="insights-donut-hole" cx="60" cy="60" r="31" />
+                <text class="insights-donut-total" x="60" y="57" text-anchor="middle" data-chart-total>@totalUnits.ToString("N0")</text>
+                <text class="insights-donut-caption" x="60" y="68" text-anchor="middle" data-chart-caption>total units</text>
+            </svg>
+            <div class="insights-chart-tooltip" role="status" aria-live="polite" hidden></div>
+        </div>
+        <ul class="insights-chart-legend" aria-label="Work category breakdown">
+            @foreach (var category in Model.Categories)
+            {
+                var label = category.Category == "ResidentUrgent" ? "Resident Urgent" : category.Category;
+                var colorClass = category.Category switch
+                {
+                    "Safety" => "insights-legend-safety",
+                    "ResidentUrgent" => "insights-legend-urgent",
+                    _ => "insights-legend-maintenance"
+                };
+                <li data-legend-category="@label" data-units="@category.Units" data-tasks="@category.TaskCount"
+                    data-completed-units="@category.CompletedUnits" data-completed-tasks="@category.CompletedTaskCount"
+                    data-completion-rate="@category.CompletionRate">
+                    <span class="insights-legend-dot @colorClass" aria-hidden="true"></span>
+                    <span class="insights-legend-name">@label</span>
+                    <span class="insights-legend-details" data-legend-all>@category.Units.ToString("N0") units · @category.TaskCount.ToString("N0") tasks</span>
+                    <span class="insights-legend-details" data-legend-all-completion>@category.CompletedTaskCount.ToString("N0") completed · @category.CompletedUnits.ToString("N0") units (@category.CompletionRate.ToString("0.##")%)</span>
+                    <span class="insights-legend-details" data-legend-completed hidden>@category.CompletedUnits.ToString("N0") of @category.Units.ToString("N0") units · @category.CompletedTaskCount.ToString("N0") tasks completed · @category.CompletionRate.ToString("0.##")%</span>
+                    <strong class="insights-legend-percent" data-legend-share>@category.SharePercent.ToString("0.##")%</strong>
+                </li>
+            }
+        </ul>
+    </div>
+    <p class="visually-hidden" data-chart-text-summary>Work category percentages: @summary.</p>
+    <table class="visually-hidden">
+        <caption>Text summary of category units, completion, and shares</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Units</th><th scope="col">Tasks</th><th scope="col">Completed tasks</th><th scope="col">Completed units</th><th scope="col">Completion rate</th><th scope="col">Share</th></tr></thead>
+        <tbody>
+            @foreach (var category in Model.Categories)
+            {
+                var label = category.Category == "ResidentUrgent" ? "Resident Urgent" : category.Category;
+                <tr><th scope="row">@label</th><td>@category.Units</td><td>@category.TaskCount</td><td>@category.CompletedTaskCount</td><td>@category.CompletedUnits</td><td>@category.CompletionRate%</td><td>@category.SharePercent%</td></tr>
+            }
+        </tbody>
+    </table>
+</section>

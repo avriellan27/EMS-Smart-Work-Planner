@@ -1,0 +1,41 @@
+@model EMServices.Web.Models.Insights.InsightsWorkloadModel
+<section class="insights-panel em-card" aria-labelledby="insights-workload-heading">
+    <div class="insights-section-heading">
+        <div>
+            <h2 id="insights-workload-heading">Officer workload</h2>
+            <p>Rows at or above @Model.ThresholdUnits.ToString("N0") units are flagged.</p>
+        </div>
+    </div>
+    <div class="insights-table-wrap" role="region" aria-label="Officer workload table" tabindex="0">
+        <table class="insights-workload-table">
+            <caption class="visually-hidden">Officer units and task counts for the selected dates</caption>
+            <thead><tr><th scope="col">Officer</th><th scope="col">Units</th><th scope="col">Tasks</th><th scope="col">Completed</th><th scope="col">Completion rate</th><th scope="col">Workload status</th></tr></thead>
+            <tbody>
+                @foreach (var officer in Model.Officers)
+                {
+                    <tr class="@(officer.IsFlagged ? "insights-workload-flagged" : "")">
+                        <th scope="row">@officer.OfficerName</th>
+                        <td>@officer.Units.ToString("N0")</td>
+                        <td>@officer.TaskCount.ToString("N0")</td>
+                        <td>@officer.CompletedTaskCount.ToString("N0")</td>
+                        <td>@officer.CompletionRate.ToString("0.##")%</td>
+                        <td>
+                            @if (officer.IsFlagged)
+                            {
+                                <span class="insights-workload-warning">At or above @Model.ThresholdUnits.ToString("N0") units</span>
+                            }
+                            else
+                            {
+                                <span class="insights-workload-normal">Below threshold</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Officers.Count == 0)
+    {
+        <p class="insights-empty-inline">No officer workload data is available for this selection.</p>
+    }
+</section>
