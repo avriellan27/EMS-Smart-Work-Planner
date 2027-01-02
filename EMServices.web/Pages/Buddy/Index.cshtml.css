@@ -1,0 +1,14 @@
+.buddy { max-width: 1232px; margin: 0 auto; }
+.buddy-date { color: var(--em-red); font-weight: 600; }
+.buddy-banner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 24px 0; padding: 24px; border-radius: 14px; color: #fff; background: var(--em-red); }
+.buddy-label { font-size: .75rem; font-weight: 800; letter-spacing: .12em; }
+.buddy-pill { padding: 4px 12px; border-radius: 999px; color: var(--em-red); background: #fff; font-size: .8rem; font-weight: 700; }
+.buddy-count { min-width: 26px; height: 26px; border-radius: 999px; text-align: center; color: var(--em-red); background: #FFF0F2; font-weight: 700; }
+.buddy-empty { padding: 32px 16px; border: 1px dashed var(--em-border); border-radius: 10px; text-align: center; color: var(--em-muted); }
+.buddy-item { margin-bottom: 8px; padding: 14px 16px; border: 1px solid var(--em-border); border-radius: 10px; }
+.buddy-timer, .buddy-result { padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.buddy-timer, .is-returned { color: #92400E; background: #FEF3C7; }
+.is-accepted { color: #166534; background: #DCFCE7; }
+.is-declined { color: #9B0D23; background: #FFE4E6; }
+.buddy-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; padding: 12px 20px; border-radius: 12px; color: #fff; background: #166534; font-weight: 600; box-shadow: 0 8px 24px rgb(31 41 55 / 18%); }
+.buddy-toast.is-warning { color: #1F2937; background: #F59E0B; }

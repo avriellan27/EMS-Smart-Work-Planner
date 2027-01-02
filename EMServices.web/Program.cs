@@ -82,6 +82,10 @@ namespace EMServices.Web
             });
             builder.Services.AddScoped<Services.Stubs.ICurrentUserService, CurrentUserService>();
 
+            builder.Services.AddHttpClient<Services.Buddy.BuddyApiClient>(client =>
+            {
+                client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/");
+            });
             builder.Services.AddHttpClient<Services.Today.TodayApiClient>(client =>
             {
                 client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5252/");
