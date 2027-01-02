@@ -44,3 +44,4 @@ Code drafted with Claude, then run and reviewed by me.
 - An officer with no buddy sees "No buddy assigned to you yet" and cannot send tasks.
 - Remove the demo link, reset button and simulate timeout.
 - Test case: sending without a buddy is rejected.
+- Update: task list and buddy day plan use the Today page's task source.
