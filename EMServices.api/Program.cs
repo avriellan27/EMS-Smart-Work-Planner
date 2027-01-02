@@ -1,4 +1,4 @@
-
+using Microsoft.EntityFrameworkCore;
 namespace EMServices.api
 {
     public class Program
@@ -12,12 +12,26 @@ namespace EMServices.api
             builder.Services.AddControllers();
             builder.Services.AddSingleton<EMServices.Api.Services.Buddy.BuddyService>();
             builder.Services.AddSingleton<EMServices.Api.Services.Today.ITodaySampleTaskSource, EMServices.Api.Services.Today.StubTodaySampleTaskSource>();
+            builder.Services.AddSingleton<EMServices.Api.Services.Today.IPlanOrderStore, EMServices.Api.Services.Today.InMemoryPlanOrderStore>();
             builder.Services.AddSingleton<EMServices.Api.Services.Today.DailyPlanBuilder>(_ => new(new EMServices.Api.Services.Today.PlanSettings()));
             builder.Services.AddSingleton(TimeProvider.System);
+
+            // Shared database (Faith): SQLite file at EMServices.api/App_Data/ems.db
+            var dbFolder = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+            Directory.CreateDirectory(dbFolder);
+            builder.Services.AddDbContext<EMServices.Api.Data.EmsDbContext>(o =>
+                o.UseSqlite($"Data Source={Path.Combine(dbFolder, "ems.db")}"));
+            builder.Services.AddScoped<EMServices.Api.Services.Accounts.AccountService>();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
+
+            // Create the database and sample accounts on first run
+            using (var scope = app.Services.CreateScope())
+            {
+                EMServices.Api.Data.DemoData.EnsureReady(scope.ServiceProvider.GetRequiredService<EMServices.Api.Data.EmsDbContext>());
+            }
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())

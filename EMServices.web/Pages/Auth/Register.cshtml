@@ -1,0 +1,27 @@
+@page
+@model EMServices.Web.Pages.Auth.RegisterModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Create account";
+}
+
+<h1>Create your account</h1>
+<p class="lead">Your account will be set up as an Estate Officer.</p>
+
+<form method="post" class="em-card" novalidate>
+    <p class="text-secondary small mb-1">Supervisor accounts are set up by EM Services.</p>
+    <p class="text-secondary small">Your supervisor will assign your buddy.</p>
+
+    <label asp-for="Input.Name" class="form-label fw-semibold">Name <span class="em-req">*</span></label>
+    <input asp-for="Input.Name" class="form-control" autocomplete="name" placeholder="Enter your full name" />
+    <span asp-validation-for="Input.Name"></span>
+
+    <label asp-for="Input.Password" class="form-label fw-semibold mt-3">Password <span class="em-req">*</span></label>
+    <input asp-for="Input.Password" class="form-control" autocomplete="new-password" placeholder="At least 5 characters" />
+    <span asp-validation-for="Input.Password"></span>
+
+    <div class="em-btn-row">
+        <button class="btn-em-primary" type="submit">Create account</button>
+        <a class="btn-em-outline" asp-page="/Auth/Index">Back to sign in</a>
+    </div>
+</form>

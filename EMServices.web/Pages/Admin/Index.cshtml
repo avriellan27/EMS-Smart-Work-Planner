@@ -1,0 +1,38 @@
+@page
+@model EMServices.Web.Pages.Admin.IndexModel
+@using EMServices.Web.Models.Auth
+@{
+    ViewData["Title"] = "Accounts";
+    ViewData["ActiveMenu"] = "Admin";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Accounts", "Fix account problems: locked accounts, forgotten passwords, wrong names or roles."))
+
+@if (TempData["Done"] is string done) { <div class="em-card em-card-success p-3 mb-3">@done</div> }
+
+<form method="get" class="em-card p-3 mb-3">
+    <label for="q" class="form-label fw-semibold">Search</label>
+    <input id="q" name="q" value="@Model.Q" class="form-control" placeholder="Search by name" />
+</form>
+
+<div class="em-card p-0 overflow-auto">
+    <table class="table mb-0 align-middle">
+        <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Buddy</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in Model.Accounts)
+        {
+            <tr>
+                <td class="fw-semibold">@a.Name</td>
+                <td>@Roles.Display(a.Role)</td>
+                <td>
+                    @if (a.IsLocked) { <span class="em-tag em-tag-locked">Locked</span> }
+                    else if (a.FailedAttempts > 0) { <span class="em-tag">@a.FailedAttempts wrong password@(a.FailedAttempts == 1 ? "" : "s")</span> }
+                    else { <span class="em-tag em-tag-ok">Active</span> }
+                </td>
+                <td>@(a.Role == Roles.Officer ? a.BuddyName ?? "Not assigned" : "")</td>
+                <td class="text-end"><a class="btn-em-outline" asp-page="/Admin/EditAccount" asp-route-id="@a.Id">Fix account</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p class="text-secondary small mt-2">Admins fix accounts only. Buddies and officer removal are handled by supervisors.</p>
