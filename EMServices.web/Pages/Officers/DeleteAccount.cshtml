@@ -1,0 +1,36 @@
+@page "{id:int}"
+@model EMServices.Web.Pages.Officers.DeleteAccountModel
+@{
+    ViewData["Title"] = "Delete account";
+    ViewData["ActiveMenu"] = "Officers";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel($"Delete {Model.Officer.Name}'s account?", "Account removal"))
+
+<div style="max-width: 640px">
+    <section class="em-card em-card-alert p-4 mb-3">
+        <h2 class="h6 fw-bold">This cannot be undone</h2>
+        <p class="mb-1">Their open tasks must be reassigned.</p>
+        <p class="mb-1">Completed hours will stay in Insights.</p>
+        @if (Model.BuddyName is not null) { <p class="mb-0">@Model.BuddyName will become unassigned and be notified.</p> }
+    </section>
+
+    <form method="post" class="em-card p-4" novalidate>
+        <label asp-for="ReassignToId" class="form-label fw-semibold">Reassign their open tasks to <span class="em-req">*</span></label>
+        <select asp-for="ReassignToId" class="form-select">
+            <option value="">Select an officer</option>
+            @foreach (var o in Model.Others) { <option value="@o.Id">@o.Name</option> }
+        </select>
+        <span asp-validation-for="ReassignToId"></span>
+
+        <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" asp-for="Understand" />
+            <label class="form-check-label" asp-for="Understand">I understand this cannot be undone</label>
+        </div>
+        <span asp-validation-for="Understand"></span>
+
+        <div class="em-btn-row">
+            <a class="btn-em-outline" asp-page="/Officers/Index">Cancel</a>
+            <button class="btn-em-primary" type="submit">Delete account</button>
+        </div>
+    </form>
+</div>

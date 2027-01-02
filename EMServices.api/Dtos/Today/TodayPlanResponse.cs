@@ -12,7 +12,8 @@ public sealed record TodayPlanResponse(
     double PlannedHours,
     double FreeBufferHours,
     double CapacityHours,
-    bool IsOverloaded);
+    bool IsOverloaded,
+    bool IsReordered);
 
 public sealed record PlannedTaskDto(
     int Rank,
@@ -37,7 +38,7 @@ public sealed record OverflowTaskDto(
 
 public static class TodayPlanMapper
 {
-    public static TodayPlanResponse ToResponse(DailyPlan plan) => new(
+    public static TodayPlanResponse ToResponse(DailyPlan plan, bool isReordered = false) => new(
         plan.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         plan.Items.Select(item => new PlannedTaskDto(
             item.Rank,
@@ -63,5 +64,6 @@ public static class TodayPlanMapper
         plan.PlannedHours,
         plan.FreeBufferHours,
         plan.CapacityHours,
-        plan.IsOverloaded);
+        plan.IsOverloaded,
+        isReordered);
 }

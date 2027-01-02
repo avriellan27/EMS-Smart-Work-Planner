@@ -6,9 +6,11 @@
 <nav id="em-menu" class="em-menu" aria-label="Main navigation" aria-hidden="true" hidden>
     @foreach (var group in NavMenu.Groups)
     {
+        var items = group.Items.Where(i => i.IsVisibleTo(User)).ToList(); // only what this role may open
+        if (items.Count == 0) { continue; }
         <section class="em-menu-group" aria-label="@group.Title">
             <h2 class="em-menu-group-title">@group.Title</h2>
-            @foreach (var item in group.Items)
+            @foreach (var item in items)
             {
                 var isActive = string.Equals(activeMenu, item.Key, StringComparison.OrdinalIgnoreCase);
                 <a class="em-menu-item @(isActive ? "is-active" : null)"

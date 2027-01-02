@@ -1,8 +1,79 @@
 @page
 @model EMServices.Web.Pages.Auth.IndexModel
 @{
-    ViewData["Title"] = "Login";
-    ViewData["ActiveMenu"] = "Auth";
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Sign in";
+    var messages = new Dictionary<string, (string Title, string Text)>
+    {
+        ["idle"] = ("Signed out", "You were signed out after 5 minutes of inactivity."),
+        ["updated"] = ("Password updated", "Password updated. Sign in with your new password."),
+        ["created"] = ("Account created", "Your account is ready. Sign in to continue."),
+        ["signedout"] = ("Signed out", "You have signed out."),
+    };
 }
-@await Html.PartialAsync("_PageHeader", new PageHeaderModel("Login", "Authentication pages will be added here."))
-@await Html.PartialAsync("_EmptyState", new EmptyStateModel("Coming soon", "This page is being prepared."))
+
+<h1>Welcome back</h1>
+<p class="lead">Sign in to view today's estate work.</p>
+
+@if (Model.Reason is not null && messages.TryGetValue(Model.Reason, out var msg))
+{
+    <div class="em-card em-card-success"><strong>@msg.Title</strong><div>@msg.Text</div></div>
+}
+
+@if (Model.ServerError is not null)
+{
+    <div class="em-card em-card-alert" role="alert"><strong>Server not running</strong><div>@Model.ServerError</div></div>
+}
+
+@if (Model.LockedSecondsLeft > 0)
+{
+    <div class="em-card em-card-alert" id="lockedBox" role="alert">
+        <strong>Account locked</strong>
+        <div>Account locked for @IndexModel.LockSeconds seconds after @IndexModel.MaxTries wrong passwords.</div>
+        <div>Try again in <strong id="countdown">@Model.LockedSecondsLeft</strong> seconds.</div>
+        <div class="em-btn-row"><a class="btn-em-outline" asp-page="/Auth/ForgotPassword">Forgot password?</a></div>
+    </div>
+}
+
+<form method="post" class="em-card" novalidate>
+    <h2 class="h6 fw-bold mb-3">Secure access</h2>
+    <label asp-for="Input.Name" class="form-label fw-semibold">Name <span class="em-req">*</span></label>
+    <input asp-for="Input.Name" class="form-control" autocomplete="username" placeholder="Your full name" />
+    <span asp-validation-for="Input.Name"></span>
+
+    <label asp-for="Input.Password" class="form-label fw-semibold mt-3">Password <span class="em-req">*</span></label>
+    <input asp-for="Input.Password" class="form-control" autocomplete="current-password" placeholder="Enter password" />
+    <span asp-validation-for="Input.Password"></span>
+
+    <div class="em-btn-row">
+        <a class="btn-em-outline" asp-page="/Auth/ForgotPassword">Forgot password?</a>
+        <button class="btn-em-primary" type="submit" id="signInBtn" disabled="@(Model.LockedSecondsLeft > 0)">Sign in</button>
+    </div>
+</form>
+
+<div class="em-card">
+    <div>New to Smart Work Planner?</div>
+    <div class="em-btn-row"><a class="btn-em-outline" asp-page="/Auth/Register">Create account</a></div>
+</div>
+
+<form method="post" asp-page-handler="ResetDemo" class="text-center">
+    <button type="submit" class="btn btn-link btn-sm text-secondary">Reset demo data</button>
+</form>
+
+@section Scripts {
+    <script>
+        // Lockout countdown, then enable Sign in again
+        const el = document.getElementById('countdown');
+        if (el) {
+            let s = parseInt(el.textContent, 10);
+            const t = setInterval(() => {
+                s -= 1; el.textContent = s;
+                if (s <= 0) {
+                    clearInterval(t);
+                    document.getElementById('lockedBox').remove();
+                    document.getElementById('signInBtn').disabled = false;
+                }
+            }, 1000);
+        }
+    </script>
+}

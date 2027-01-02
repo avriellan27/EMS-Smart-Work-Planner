@@ -13,6 +13,7 @@ public sealed class PlanControllerTests
         var controller = new PlanController(
             new StubTodaySampleTaskSource(),
             new DailyPlanBuilder(new PlanSettings()),
+            new InMemoryPlanOrderStore(),
             new FakeTimeProvider(new DateTimeOffset(2026, 12, 17, 16, 30, 0, TimeSpan.Zero)));
 
         var actionResult = await controller.GetToday(CancellationToken.None);

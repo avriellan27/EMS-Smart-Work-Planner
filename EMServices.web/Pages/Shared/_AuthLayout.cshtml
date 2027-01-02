@@ -1,0 +1,28 @@
+@* Faith: layout for the signed out pages (sign in, verify, create account, forgot password). *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#C8102E" />
+    <title>@ViewData["Title"] - EM Services Smart Work Planner</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+</head>
+<body>
+    <main class="em-auth" role="main">
+        <div class="em-auth-brand">
+            <span class="em-auth-logo" aria-hidden="true">EM</span>
+            <div>
+                <p class="em-auth-name">EM Services</p>
+                <p class="em-auth-sub">Smart Work Planner</p>
+            </div>
+        </div>
+        @RenderBody()
+        <p class="em-auth-foot">Authorised EM Services staff only · Singapore</p>
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

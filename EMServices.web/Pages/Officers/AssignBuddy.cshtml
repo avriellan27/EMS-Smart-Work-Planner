@@ -1,0 +1,62 @@
+@page "{id:int}"
+@model EMServices.Web.Pages.Officers.AssignBuddyModel
+@{
+    ViewData["Title"] = "Assign a buddy";
+    ViewData["ActiveMenu"] = "Officers";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderModel($"Assign a buddy for {Model.Officer.Name}", "Change buddy"))
+
+<form method="post" novalidate style="max-width: 640px">
+    <section class="em-card p-4 mb-3">
+        <p class="text-secondary small mb-1">Other officers</p>
+        @foreach (var o in Model.Others) { <p class="mb-1">@o.Name · Buddy: @(Model.BuddyOf(o) ?? "none")</p> }
+
+        <label asp-for="BuddyId" class="form-label fw-semibold mt-3">Choose an officer <span class="em-req">*</span></label>
+        <select asp-for="BuddyId" id="buddySelect" class="form-select">
+            <option value="">Select an officer</option>
+            @foreach (var o in Model.Others)
+            {
+                <option value="@o.Id" data-warn="@string.Join("|", Model.BrokenPairs(o))">@o.Name · Buddy: @(Model.BuddyOf(o) ?? "none")</option>
+            }
+        </select>
+        <span asp-validation-for="BuddyId"></span>
+    </section>
+
+    <section class="em-card em-card-alert p-4 mb-3 d-none" id="warnBox">
+        <h2 class="h6 fw-bold">Existing pairs will change</h2>
+        <div id="warnList"></div>
+        <p class="mb-2">Pending take-overs between broken pairs return to their owners.</p>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" asp-for="Understand" />
+            <label class="form-check-label" asp-for="Understand">I understand</label>
+        </div>
+        <span asp-validation-for="Understand"></span>
+    </section>
+
+    <section class="em-card p-4">
+        <p id="summary" class="mb-0">Choose an officer to pair with @Model.Officer.Name.</p>
+        <div class="em-btn-row">
+            <a class="btn-em-outline" asp-page="/Officers/Index">Cancel</a>
+            <button class="btn-em-primary" type="submit">Assign buddy</button>
+        </div>
+    </section>
+</form>
+
+@section Scripts {
+<script>
+    // Shows which pairs will break for the chosen officer
+    const sel = document.getElementById('buddySelect');
+    const name = @Json.Serialize(Model.Officer.Name);
+    function update() {
+        const opt = sel.selectedOptions[0];
+        const warns = (opt && opt.dataset.warn) ? opt.dataset.warn.split('|').filter(Boolean) : [];
+        document.getElementById('warnList').replaceChildren(...warns.map(w => Object.assign(document.createElement('p'), { textContent: w, className: 'mb-1' })));
+        document.getElementById('warnBox').classList.toggle('d-none', warns.length === 0);
+        document.getElementById('summary').textContent = sel.value
+            ? `${name} and ${opt.text.split(' · ')[0]} will become each other's buddy. Both officers will be notified.`
+            : `Choose an officer to pair with ${name}.`;
+    }
+    sel.addEventListener('change', update);
+    update();
+</script>
+}

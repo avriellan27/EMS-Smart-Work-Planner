@@ -30,6 +30,9 @@ public sealed class TodayPlanResponse
 
     [JsonPropertyName("isOverloaded")]
     public bool IsOverloaded { get; init; }
+
+    [JsonPropertyName("isReordered")]
+    public bool IsReordered { get; init; }
 }
 
 public sealed class PlannedTaskDto
