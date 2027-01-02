@@ -38,3 +38,9 @@ No database yet. Data is held in memory until the shared task table exists.
 
 ## AI use
 Code drafted with Claude, then run and reviewed by me.
+
+## Update: use the signed-in user
+- Show the signed-in officer's name; take the buddy from the shared Accounts table.
+- An officer with no buddy sees "No buddy assigned to you yet" and cannot send tasks.
+- Remove the demo link, reset button and simulate timeout.
+- Test case: sending without a buddy is rejected.
