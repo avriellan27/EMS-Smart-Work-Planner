@@ -45,3 +45,4 @@ Code drafted with Claude, then run and reviewed by me.
 - Remove the demo link, reset button and simulate timeout.
 - Test case: sending without a buddy is rejected.
 - Update: task list and buddy day plan use the Today page's task source.
+- Client answers: keep handover records (Activity Log); show task category.
