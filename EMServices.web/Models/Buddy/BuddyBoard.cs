@@ -9,7 +9,7 @@ public sealed record HistoryDto(DateTimeOffset At, string Task, string From, str
 
 public sealed record BuddyBoard(
     string Me,
-    string Buddy,
+    string? Buddy,
     IReadOnlyList<BuddyTaskDto> MyTasks,
     IReadOnlyList<BuddyTaskDto> BuddyToday,
     int BuddyTotal,

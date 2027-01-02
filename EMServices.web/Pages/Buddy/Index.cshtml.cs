@@ -7,9 +7,8 @@ namespace EMServices.Web.Pages.Buddy;
 
 public sealed class IndexModel(BuddyApiClient buddyApiClient) : PageModel
 {
-    // Demo only: lets you view the page as the buddy until login is ready
-    [BindProperty(Name = "as", SupportsGet = true)]
-    public string Officer { get; set; } = "Ashton";
+    // The signed in user's name (from the login cookie)
+    private string Officer => User.Identity!.Name!;
 
     public BuddyBoard? Board { get; private set; }
 
@@ -32,17 +31,11 @@ public sealed class IndexModel(BuddyApiClient buddyApiClient) : PageModel
         SendAsync("respond", new { officer = Officer, requestId, accept },
             accept ? "Task accepted." : "Task declined.");
 
-    public Task<IActionResult> OnPostTimeoutAsync(int requestId) =>
-        SendAsync("timeout", new { officer = Officer, requestId }, "Task returned to you.");
-
-    public Task<IActionResult> OnPostResetAsync() =>
-        SendAsync("reset", new { }, "Demo data reset.");
-
     private async Task<IActionResult> SendAsync(string action, object body, string success)
     {
         var error = await buddyApiClient.PostAsync(action, body);
         Message = error ?? success;
         IsWarning = error is not null;
-        return RedirectToPage(new { @as = Officer });
+        return RedirectToPage();
     }
 }

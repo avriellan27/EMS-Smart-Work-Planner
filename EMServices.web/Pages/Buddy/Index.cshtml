@@ -12,12 +12,29 @@
 {
     @await Html.PartialAsync("_EmptyState", new EmptyStateModel("Could not load buddy tasks", "Check that the API is running.", "Retry", "/Buddy"))
 }
+else if (board.Buddy is null)
+{
+    <div class="buddy">
+        <div class="buddy-date">@DateTimeOffset.UtcNow.ToOffset(singapore).ToString("dddd, d MMMM", culture)</div>
+        <h1 class="h2 fw-bold mb-1">Buddy</h1>
+        <p class="text-secondary">Hi @board.Me, this is where you and your buddy cover each other.</p>
+
+        <section class="buddy-banner">
+            <div>
+                <div class="buddy-label">YOUR PAIRED OFFICER</div>
+                <h2 class="fw-bold mb-1">No buddy assigned to you yet</h2>
+                <div>Ask your supervisor to assign one to you.</div>
+            </div>
+            <span class="buddy-pill">Not paired</span>
+        </section>
+    </div>
+}
 else
 {
     <div class="buddy">
         <div class="buddy-date">@DateTimeOffset.UtcNow.ToOffset(singapore).ToString("dddd, d MMMM", culture)</div>
         <h1 class="h2 fw-bold mb-1">Buddy</h1>
-        <p class="text-secondary">Keep track of @(board.Buddy)’s workload and lend a hand.</p>
+        <p class="text-secondary">Hi @board.Me, keep track of @(board.Buddy)’s workload and lend a hand.</p>
 
         <section class="buddy-banner">
             <div>
@@ -34,7 +51,6 @@ else
                     <h2 class="h5 fw-bold">Give Task to Buddy</h2>
                     <p class="text-secondary">@board.Buddy is the only available recipient.</p>
                     <form method="post">
-                        <input type="hidden" name="as" value="@board.Me" />
                         <label class="form-label fw-semibold" for="taskId">Task <span class="text-danger">*</span></label>
                         <select class="form-select mb-3" id="taskId" name="taskId">
                             <option value="">Choose one of your tasks</option>
@@ -66,7 +82,10 @@ else
                     @foreach (var task in board.BuddyToday)
                     {
                         <div class="buddy-item">
-                            <strong>@task.Title</strong>
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <strong>@task.Title</strong>
+                                @await Html.PartialAsync("_CategoryBadge", task.Category == "ResidentUrgent" ? "Resident Urgent" : task.Category)
+                            </div>
                             <div class="text-secondary small">@task.Block</div>
                         </div>
                     }
@@ -103,7 +122,6 @@ else
                                 <div class="small mt-1">“@request.Note”</div>
                             }
                             <form method="post" asp-page-handler="Respond" class="d-flex gap-2 mt-2">
-                                <input type="hidden" name="as" value="@board.Me" />
                                 <input type="hidden" name="requestId" value="@request.Id" />
                                 <button class="btn-em-primary" type="submit" name="accept" value="true">Accept</button>
                                 <button class="btn-em-outline" type="submit" name="accept" value="false">Decline</button>
@@ -134,11 +152,6 @@ else
                             </div>
                             <strong>@request.Title</strong>
                             <p class="text-secondary small">Returns automatically if unanswered within 2 minutes.</p>
-                            <form method="post" asp-page-handler="Timeout">
-                                <input type="hidden" name="as" value="@board.Me" />
-                                <input type="hidden" name="requestId" value="@request.Id" />
-                                <button class="btn-em-outline" type="submit">Simulate timeout</button>
-                            </form>
                         </div>
                     }
                 </section>
@@ -174,13 +187,6 @@ else
             </div>
         </section>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <a class="small" href="/Buddy?as=@board.Buddy">Demo: view as @board.Buddy</a>
-            <form method="post" asp-page-handler="Reset">
-                <input type="hidden" name="as" value="@board.Me" />
-                <button class="btn-em-outline" type="submit">Reset demo data</button>
-            </form>
-        </div>
 
         @if (Model.Message is not null)
         {

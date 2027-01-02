@@ -8,10 +8,6 @@ public sealed class BuddyService
     private const string NoBuddy = "No buddy assigned to you yet.";
     private const string LongNote = "Keep the note to 200 characters or fewer.";
 
-    // Sample tasks exist for these two names until the shared task table is ready
-    private const string First = "Ashton";
-    private const string Second = "Weile";
-
     private static readonly TimeSpan ReplyTime = TimeSpan.FromMinutes(2);
 
     private readonly object _lock = new();
@@ -19,12 +15,42 @@ public sealed class BuddyService
     private readonly List<BuddyTask> _tasks = [];
     private readonly List<BuddyRequest> _requests = [];
     private readonly List<HistoryDto> _history = [];
+    private readonly HashSet<(string Officer, DateOnly Date)> _loaded = [];
+    private readonly List<(string Officer, string Action)> _unsaved = [];
     private int _nextRequestId = 1;
 
-    public BuddyService(TimeProvider time)
+    public BuddyService(TimeProvider time) => _time = time;
+
+    // Gives an officer the tasks from their Today plan. Runs once per officer per day.
+    public void AddTodayPlan(string officer, IReadOnlyList<PlanTask> plan)
     {
-        _time = time;
-        Seed();
+        lock (_lock)
+        {
+            var today = Today();
+            if (!_loaded.Add((officer, today))) return;
+
+            // Same tasks and order as the Today page
+            var tasks = plan
+                .Where(t => t.Status is not PlanTaskStatus.Completed and not PlanTaskStatus.PendingTakeover)
+                .Where(t => t.ScheduledDate <= today)
+                .OrderBy(t => t.Category)
+                .ThenBy(t => t.DueDate)
+                .ThenBy(t => t.Priority)
+                .ThenBy(t => t.Id);
+
+            foreach (var task in tasks)
+            {
+                _tasks.Add(new BuddyTask
+                {
+                    Id = _tasks.Count + 1,
+                    Title = task.Title,
+                    Block = task.Block,
+                    Category = task.Category,
+                    ScheduledDate = today,
+                    Owner = officer
+                });
+            }
+        }
     }
 
     public BuddyBoard GetBoard(string officer, string? buddy)
@@ -98,11 +124,23 @@ public sealed class BuddyService
         }
     }
 
+    // Handover events not yet written to the database
+    public IReadOnlyList<(string Officer, string Action)> TakeLogEntries()
+    {
+        lock (_lock)
+        {
+            var entries = _unsaved.ToArray();
+            _unsaved.Clear();
+            return entries;
+        }
+    }
+
     private static bool IsTooLong(string? note) => note?.Trim().Length > 200;
 
     private void Request(BuddyTask task, string from, string to, string? note)
     {
         task.Status = PlanTaskStatus.PendingTakeover;
+        _unsaved.Add((from, $"Buddy handover: asked {to} to take '{task.Title}'"));
         _requests.Add(new BuddyRequest(
             _nextRequestId++, task.Id, from, to, note?.Trim() ?? "", _time.GetUtcNow() + ReplyTime));
     }
@@ -114,6 +152,7 @@ public sealed class BuddyService
         if (result == "Accepted") task.Owner = request.To;
 
         _requests.Remove(request);
+        _unsaved.Add((request.From, $"Buddy handover of '{task.Title}' to {request.To}: {result}"));
         _history.Add(new HistoryDto(_time.GetUtcNow(), task.Title, request.From, request.To, result));
     }
 
@@ -140,49 +179,4 @@ public sealed class BuddyService
                 return new BuddyRequestDto(r.Id, task.Title, task.Block, r.From, r.To, r.Note, seconds);
             })
             .ToArray();
-
-    private void Seed()
-    {
-        var today = Today();
-
-        void Add(string owner, int daysAhead, TaskCategory category, string title, string block) =>
-            _tasks.Add(new BuddyTask
-            {
-                Id = _tasks.Count + 1, Owner = owner, ScheduledDate = today.AddDays(daysAhead),
-                Category = category, Title = title, Block = block
-            });
-
-        const TaskCategory safety = TaskCategory.Safety;
-        const TaskCategory urgent = TaskCategory.ResidentUrgent;
-        const TaskCategory upkeep = TaskCategory.Maintenance;
-
-        Add(First, 0, safety, "Inspect loose handrail", "Blk 214, Level 8");
-        Add(First, 0, urgent, "Water seepage follow-up", "Blk 208, #04-118");
-        Add(First, 0, safety, "Check fire hose cabinet", "Blk 203, Level 5");
-        Add(First, 0, urgent, "Lift feedback follow-up", "Blk 205, Lift A");
-        Add(First, 1, upkeep, "Inspect roof drainage", "Blk 201, Rooftop");
-        Add(First, 1, safety, "Inspect emergency lighting", "Blk 214, Stairwell B");
-        Add(First, 1, safety, "Resolve corridor obstruction", "Blk 212, Level 9");
-        Add(First, 2, upkeep, "Service bin centre door", "Blk 218, Bin Centre");
-        Add(First, 2, upkeep, "Inspect playground surfacing", "Sunview Playground");
-        Add(First, 2, urgent, "Meet resident on seepage", "Blk 208, #04-118");
-        Add(First, 3, upkeep, "Test staircase lighting", "Blk 216, Staircase A");
-        Add(First, 3, urgent, "Review noisy pipe report", "Blk 210, #07-144");
-        Add(First, 3, upkeep, "Touch up lobby wall", "Blk 210, Main Lobby");
-        Add(First, 4, safety, "Secure electrical riser", "Blk 220, Level 3");
-        Add(First, 4, upkeep, "Check water pressure", "Blk 209, Level 12");
-        Add(First, 4, upkeep, "Inspect covered walkway", "Linkway 211-213");
-        Add(First, 5, upkeep, "Replace noticeboard panel", "Blk 213, Lift Lobby");
-        Add(First, 5, safety, "Check guardrail anchors", "Blk 225, Level 10");
-        Add(First, 5, urgent, "Investigate ceiling stain", "Blk 223, #06-102");
-
-        Add(Second, 1, safety, "Check exit signage", "Blk 301, Level 2");
-        Add(Second, 1, urgent, "Choked floor trap", "Blk 303, #03-21");
-        Add(Second, 2, upkeep, "Repaint kerb markings", "Blk 305, Car Park");
-        Add(Second, 2, upkeep, "Service water pump", "Blk 302, Pump Room");
-        Add(Second, 3, urgent, "Faulty letterbox lock", "Blk 304, Void Deck");
-        Add(Second, 3, safety, "Inspect fire door", "Blk 306, Level 7");
-        Add(Second, 4, upkeep, "Trim overgrown shrubs", "Blk 301, Garden");
-        Add(Second, 4, upkeep, "Check rubbish chute", "Blk 303, Level 1");
-    }
 }
