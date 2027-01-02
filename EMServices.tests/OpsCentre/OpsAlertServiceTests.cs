@@ -1,7 +1,12 @@
+using EMServices.Api.Data;
 using EMServices.Api.Dtos;
 using EMServices.Api.Models;
+using EMServices.Api.Models.Entities;
 using EMServices.Api.Services;
+using EMServices.Api.Services.Accounts;
 using EMServices.Api.Services.Today;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace EMServices.tests.OpsCentre;
 
@@ -89,6 +94,49 @@ public sealed class OpsAlertServiceTests
     }
 
     [Fact]
+    public async Task GetAlerts_IncludesRecentConvertedAfterNewAndExcludesOlderConverted()
+    {
+        var (service, store, _) = CreateService();
+        store.Replace(store.Find(1)! with
+        {
+            Status = OpsAlertStatus.Converted,
+            TaskId = 101,
+            RaisedAt = Now.AddHours(-23)
+        });
+        store.Replace(store.Find(2)! with { Status = OpsAlertStatus.Dismissed });
+        store.Add(new OpsAlert(
+            0,
+            "Older converted alert",
+            "Blk 210",
+            "Level 1",
+            OpsAlertPriority.Critical,
+            true,
+            "Hafiz",
+            Now.AddHours(-25),
+            OpsAlertStatus.Converted,
+            102));
+        store.Add(new OpsAlert(
+            0,
+            "Boundary converted alert",
+            "Blk 211",
+            "Level 1",
+            OpsAlertPriority.Low,
+            false,
+            "Wei Ling",
+            Now.AddHours(-24),
+            OpsAlertStatus.Converted,
+            103));
+
+        var result = await service.GetAlertsAsync(0, 20);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal([3, 4, 5, 6, 1, 8], result.Value!.Items.Select(item => item.Id));
+        Assert.Equal([101, 103], result.Value.Items
+            .Where(item => item.Status == OpsAlertStatus.Converted.ToString())
+            .Select(item => item.TaskId));
+    }
+
+    [Fact]
     public async Task GetAlerts_FlagsDuplicateWithinTwentyFourHours()
     {
         var (service, store, _) = CreateService();
@@ -131,6 +179,42 @@ public sealed class OpsAlertServiceTests
     }
 
     [Fact]
+    public void EfOpsAlertStore_SeedsSixAlertsAndPersistsStateChanges()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<EmsDbContext>().UseSqlite(connection).Options;
+        var timeProvider = new FakeTimeProvider(Now);
+        using (var db = new EmsDbContext(options))
+        {
+            db.Database.EnsureCreated();
+            var store = new EfOpsAlertStore(db, timeProvider);
+            var seeded = store.GetAll();
+            Assert.Equal(6, seeded.Count);
+            Assert.Equal(2, seeded.Count(alert => alert.IsSafety));
+
+            var alert = store.Find(seeded[0].Id)!;
+            store.Replace(alert with { Status = OpsAlertStatus.Dismissed, DismissedAt = Now });
+        }
+
+        using var verificationDb = new EmsDbContext(options);
+        var persisted = verificationDb.OpsAlerts.Single(alert => alert.Id == 1);
+        Assert.Equal(OpsAlertStatus.Dismissed, persisted.Status);
+        Assert.Equal(Now, persisted.DismissedAt);
+    }
+
+    [Fact]
+    public async Task OfficerBoard_UsesOnlyOfficerAccounts()
+    {
+        var (service, _, _) = CreateService();
+
+        var board = await service.GetOfficerBoardAsync();
+
+        Assert.Equal(["Ashton", "Mei Ling", "Weile"], board.Select(officer => officer.Name).OrderBy(name => name));
+        Assert.DoesNotContain(board, officer => officer.Name == "Raj Supervisor");
+    }
+
+    [Fact]
     public async Task Convert_AssigningToOfficerOnLeaveReturnsWarningUntilConfirmed()
     {
         var (service, store, creator) = CreateService();
@@ -151,13 +235,24 @@ public sealed class OpsAlertServiceTests
         var timeProvider = new FakeTimeProvider(Now);
         var alertStore = store ?? new InMemoryOpsAlertStore(timeProvider);
         var taskCreator = new SampleTaskCreator();
+        var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        var db = new EmsDbContext(new DbContextOptionsBuilder<EmsDbContext>().UseSqlite(connection).Options);
+        db.Database.EnsureCreated();
+        db.Accounts.AddRange(
+            new Account { Name = "Ashton", Role = Roles.Officer },
+            new Account { Name = "Weile", Role = Roles.Officer },
+            new Account { Name = "Mei Ling", Role = Roles.Officer },
+            new Account { Name = "Raj Supervisor", Role = Roles.Supervisor });
+        db.SaveChanges();
+        var directory = new SampleOfficerDirectory(new AccountService(db));
         var service = new OpsAlertService(
             alertStore,
             source ?? new FakeTodayTaskSource([]),
             taskCreator,
-            new SampleOfficerDirectory(),
+            directory,
             new SampleCurrentUser(),
-            new InMemoryActivityLogger(timeProvider),
+            new NoOpActivityLogger(),
             timeProvider);
         return (service, alertStore, taskCreator);
     }
@@ -183,6 +278,13 @@ public sealed class OpsAlertServiceTests
         public OpsAlert? Find(int id) => null;
         public OpsAlert Add(OpsAlert alert) => throw new NotSupportedException();
         public void Replace(OpsAlert alert) => throw new NotSupportedException();
+    }
+
+    private sealed class NoOpActivityLogger : IActivityLogger
+    {
+        public void Write(string actor, string action, int alertId, int? taskId = null)
+        {
+        }
     }
 
     private sealed class FakeTimeProvider(DateTimeOffset utcNow) : TimeProvider

@@ -1,4 +1,5 @@
 using EMServices.Api.Models;
+using EMServices.Api.Models.Entities;
 
 namespace EMServices.Api.Services;
 

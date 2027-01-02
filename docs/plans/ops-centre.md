@@ -42,7 +42,7 @@ Add an Ops Centre controller, typed request/response DTOs, and an injected servi
 
 | Method and route | Contract |
 |---|---|
-| `GET /api/ops-centre/alerts?skip=0&take=20` | Return only `New` alerts, ordered Safety first (`IsSafety`), then priority `Critical`, `High`, `Medium`, `Low`, then newest `RaisedAt`. Apply nonnegative `skip` and a bounded positive `take` after ordering. Include paging information (for example, `HasMore`) for “View older alerts”. Include a duplicate-warning flag without suppressing any alert. |
+| `GET /api/ops-centre/alerts?skip=0&take=20` | Return all `New` alerts first, ordered Safety first (`IsSafety`), then priority `Critical`, `High`, `Medium`, `Low`, then newest `RaisedAt`; follow them with `Converted` alerts whose `RaisedAt` is within the last 24 hours, using the same ordering. Exclude dismissed and older converted alerts. Apply nonnegative `skip` and a bounded positive `take` after ordering. Include paging information (for example, `HasMore`) for “View older alerts”. Include a duplicate-warning flag without suppressing any alert. |
 | `POST /api/ops-centre/alerts/{id}/convert` | Accept a conversion request with an optional target officer identifier for supervisors. Return the updated alert and created task reference/details so the page can show “Open task”. A repeated conversion must not create another task. |
 | `POST /api/ops-centre/alerts/{id}/dismiss` | Change a `New` alert to `Dismissed`, set `DismissedAt`, and record the successful action in the Activity Log. |
 | `POST /api/ops-centre/alerts/{id}/undo-dismiss` | Change a `Dismissed` alert back to `New`, clear `DismissedAt`, and return it to the new-alert list. Do not undo a converted alert. |
@@ -57,7 +57,7 @@ The service must record successful conversion and dismissal in the Activity Log,
 
 ## Business rules
 
-- Only `New` alerts appear in the alert feed. Sort Safety first, then `Critical` to `Low`, then newest first; paginate after sorting so older-alert pages preserve the same ordering.
+- `New` alerts appear first in the feed, sorted Safety first, then `Critical` to `Low`, then newest first. Follow them with `Converted` alerts whose `RaisedAt` is within the last 24 hours, sorted the same way; exclude dismissed and older converted alerts. Use the existing `RaisedAt` field for this retention window (do not add a converted-at column), and paginate after sorting so older-alert pages preserve the same ordering.
 - A title-and-block match raised within the preceding 24 hours is flagged as a possible duplicate, not removed, merged, or blocked. The exact title/block normalization (case and whitespace) should follow the eventual data-source convention; make the duplicate window deterministic and test its boundary.
 - A new alert can create at most one task. Enforce this in the service and in-memory store transition, including concurrent convert attempts. A `Converted` alert is represented by an “Open task” link/button using its `TaskId`, not another Convert action.
 - Officers always convert to themselves; the server derives the actor and does not trust a client-supplied officer ID. Supervisors can select the target officer and see all blocks. Until the real identity/role foundation exists, use the small sample authentication/role implementation described in the data section; preserve the supervisor-wide-block rule.
@@ -69,7 +69,7 @@ The service must record successful conversion and dismissal in the Activity Log,
 
 Use the existing `/OpsCentre` Razor Page and existing shared header, cards, theme variables, and toast container. Lay out two clearly labelled sections:
 
-1. **New alerts**: alert cards show title, block, level, priority, Safety indicator, raiser, and raised time. Include Convert and Dismiss actions; show a possible-duplicate warning on every matching alert without hiding it. After conversion, replace the action with “Open task”. Add “View older alerts” using `skip`/`take`, preserving the feed's sort order.
+1. **Alert feed**: alert cards show title, block, level, priority, Safety indicator, raiser, and raised time. New alerts appear first with Convert and Dismiss actions; recent converted alerts appear below them for up to 24 hours from `RaisedAt`, with a Converted badge and “Open task” action. Show a possible-duplicate warning on every matching alert without hiding it. Add “View older alerts” using `skip`/`take`, preserving the feed's sort order.
 2. **Officer board**: group current in-progress work by officer and show block, task, and in-progress state. Supervisors see all blocks. Officer scope must follow the real access model once identified.
 3. **Demo alert**: provide a clearly labelled development/demo action only where it can be safely gated.
 
@@ -102,8 +102,8 @@ No edit is currently needed to `Navigation/NavMenu.cs` (Ops Centre is already li
 
 ## Service test cases
 
-- [ ] List excludes `Converted` and `Dismissed` alerts and includes all `New` alerts.
-- [ ] Feed ordering puts Safety before non-Safety, then Critical/High/Medium/Low, then newest `RaisedAt` first; ties remain deterministic.
+- [ ] List includes all `New` alerts and `Converted` alerts with `RaisedAt` within the last 24 hours, excludes dismissed and older converted alerts, and places converted alerts below all new alerts.
+- [ ] Within each status group, feed ordering puts Safety before non-Safety, then Critical/High/Medium/Low, then newest `RaisedAt` first; ties remain deterministic.
 - [ ] `skip`/`take` returns the correct window after sorting, validates invalid values, and reports whether another page exists.
 - [ ] Same title and block raised within 24 hours are flagged as possible duplicates; both alert records remain available. Test just inside, exactly at, and outside the 24-hour boundary using a controlled clock.
 - [ ] Converting a Safety alert creates a Safety task; non-safety Critical/High creates Resident Urgent; Medium/Low creates Maintenance and never Long-term; Critical maps to task priority High.

@@ -48,6 +48,10 @@
     }
 
     function alertOrder(left, right) {
+        const leftStatus = left.dataset.alertStatus === "Converted" ? 1 : 0;
+        const rightStatus = right.dataset.alertStatus === "Converted" ? 1 : 0;
+        const statusRank = leftStatus - rightStatus;
+        if (statusRank) return statusRank;
         const safety = Number(right.dataset.safety === "true") - Number(left.dataset.safety === "true");
         if (safety) return safety;
         const priorityRank = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -65,8 +69,11 @@
         const added = receivedIds.filter(id => !previousIds.has(id));
         const cards = [...fragment.querySelectorAll("[data-alert-id]")];
         const returnedIds = new Set(receivedIds);
+        const convertedCutoff = Date.now() - 24 * 60 * 60 * 1000;
         const convertedCards = [...alertList.querySelectorAll('[data-alert-status="Converted"]')]
-            .filter(card => !returnedIds.has(card.dataset.alertId));
+            .filter(card =>
+                !returnedIds.has(card.dataset.alertId) &&
+                new Date(card.dataset.raisedAt).getTime() >= convertedCutoff);
         const emptyState = fragment.querySelector(".ops-empty");
         cards.push(...convertedCards);
         cards.sort(alertOrder);
@@ -261,7 +268,6 @@
             showConverted(card, payload.taskId);
             closeDialog();
             showToast("Alert converted to task.");
-            olderButton.dataset.nextSkip = String(Math.max(0, Number(olderButton.dataset.nextSkip || 0) - 1));
         } catch {
             const requestError = document.getElementById("convert-request-error");
             requestError.textContent = "The alert could not be converted. Check your connection and retry.";

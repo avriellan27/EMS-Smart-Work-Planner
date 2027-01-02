@@ -1,5 +1,6 @@
 using EMServices.Api.Dtos;
 using EMServices.Api.Models;
+using EMServices.Api.Models.Entities;
 using EMServices.Api.Services.Today;
 
 namespace EMServices.Api.Services;
@@ -36,14 +37,17 @@ public sealed class OpsAlertService(
 
         cancellationToken.ThrowIfCancellationRequested();
         var all = store.GetAll();
-        var orderedNew = all
-            .Where(alert => alert.Status == OpsAlertStatus.New)
-            .OrderByDescending(alert => alert.IsSafety)
+        var convertedCutoff = timeProvider.GetUtcNow().AddHours(-24);
+        var orderedAlerts = all
+            .Where(alert => alert.Status == OpsAlertStatus.New ||
+                (alert.Status == OpsAlertStatus.Converted && alert.RaisedAt >= convertedCutoff))
+            .OrderBy(alert => alert.Status == OpsAlertStatus.New ? 0 : 1)
+            .ThenByDescending(alert => alert.IsSafety)
             .ThenBy(alert => alert.Priority)
             .ThenByDescending(alert => alert.RaisedAt)
             .ThenBy(alert => alert.Id)
             .ToArray();
-        var page = orderedNew.Skip(skip).Take(take + 1).ToArray();
+        var page = orderedAlerts.Skip(skip).Take(take + 1).ToArray();
         var hasMore = page.Length > take;
         var selected = page.Take(take)
             .Select(alert => OpsAlertDto.FromAlert(alert, IsPossibleDuplicate(alert, all)))
