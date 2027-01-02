@@ -5,7 +5,10 @@ namespace EMServices.Api.Services.Buddy;
 // Data is kept in memory until the shared task table exists.
 public sealed class BuddyService
 {
-    // TODO(Faith): take the officer and buddy pairing from login
+    private const string NoBuddy = "No buddy assigned to you yet.";
+    private const string LongNote = "Keep the note to 200 characters or fewer.";
+
+    // Sample tasks exist for these two names until the shared task table is ready
     private const string First = "Ashton";
     private const string Second = "Weile";
 
@@ -21,57 +24,55 @@ public sealed class BuddyService
     public BuddyService(TimeProvider time)
     {
         _time = time;
-        Reset();
+        Seed();
     }
 
-    public BuddyBoard GetBoard(string? officer)
+    public BuddyBoard GetBoard(string officer, string? buddy)
     {
         lock (_lock)
         {
             ReturnExpired();
-            var me = officer == Second ? Second : First;
-            var buddy = BuddyOf(me);
             var today = Today();
 
             return new BuddyBoard(
-                me,
+                officer,
                 buddy,
-                Tasks(t => t.Owner == me && t.Status == PlanTaskStatus.Open),
+                Tasks(t => t.Owner == officer && t.Status == PlanTaskStatus.Open && t.ScheduledDate == today),
                 Tasks(t => t.Owner == buddy && t.ScheduledDate == today)
                     .OrderBy(t => Enum.Parse<TaskCategory>(t.Category)).ToArray(),
                 _tasks.Count(t => t.Owner == buddy),
-                Requests(r => r.To == me),
-                Requests(r => r.From == me),
-                _history.AsEnumerable().Reverse().ToArray());
+                Requests(r => r.To == officer && r.From == buddy),
+                Requests(r => r.From == officer),
+                _history.Where(h => h.From == officer || h.To == officer).Reverse().ToArray());
         }
     }
 
     // Each action returns an error message, or null if it worked.
-    public string? SendTask(string officer, int? taskId, string? note)
+    public string? SendTask(string officer, string? buddy, int? taskId, string? note)
     {
         lock (_lock)
         {
             ReturnExpired();
-            var error = Check(officer, note);
-            if (error is not null) return error;
+            if (buddy is null) return NoBuddy;
+            if (IsTooLong(note)) return LongNote;
             if (taskId is null) return "Choose a task to give to your buddy.";
 
             var task = _tasks.FirstOrDefault(t => t.Id == taskId);
             if (task is null || task.Owner != officer || task.Status != PlanTaskStatus.Open)
                 return "That task is not available to give.";
 
-            Request(task, officer, note);
+            Request(task, officer, buddy, note);
             return null;
         }
     }
 
-    public string? SendDay(string officer, string? note)
+    public string? SendDay(string officer, string? buddy, string? note)
     {
         lock (_lock)
         {
             ReturnExpired();
-            var error = Check(officer, note);
-            if (error is not null) return error;
+            if (buddy is null) return NoBuddy;
+            if (IsTooLong(note)) return LongNote;
 
             var today = Today();
             var tasks = _tasks
@@ -79,7 +80,7 @@ public sealed class BuddyService
                 .ToList();
             if (tasks.Count == 0) return "You have no open tasks today.";
 
-            foreach (var task in tasks) Request(task, officer, note);
+            foreach (var task in tasks) Request(task, officer, buddy, note);
             return null;
         }
     }
@@ -97,44 +98,13 @@ public sealed class BuddyService
         }
     }
 
-    // Demo button: ends the 2 minute wait straight away.
-    public string? Timeout(string officer, int requestId)
-    {
-        lock (_lock)
-        {
-            ReturnExpired();
-            var request = _requests.FirstOrDefault(r => r.Id == requestId && r.From == officer);
-            if (request is null) return "This request is no longer waiting.";
+    private static bool IsTooLong(string? note) => note?.Trim().Length > 200;
 
-            Close(request, "Returned (no response)");
-            return null;
-        }
-    }
-
-    public void Reset()
-    {
-        lock (_lock)
-        {
-            _tasks.Clear();
-            _requests.Clear();
-            _history.Clear();
-            Seed();
-        }
-    }
-
-    private static string BuddyOf(string officer) => officer == First ? Second : First;
-
-    private static string? Check(string officer, string? note)
-    {
-        if (officer is not (First or Second)) return "Unknown officer.";
-        return note?.Trim().Length > 200 ? "Keep the note to 200 characters or fewer." : null;
-    }
-
-    private void Request(BuddyTask task, string from, string? note)
+    private void Request(BuddyTask task, string from, string to, string? note)
     {
         task.Status = PlanTaskStatus.PendingTakeover;
         _requests.Add(new BuddyRequest(
-            _nextRequestId++, task.Id, from, BuddyOf(from), note?.Trim() ?? "", _time.GetUtcNow() + ReplyTime));
+            _nextRequestId++, task.Id, from, to, note?.Trim() ?? "", _time.GetUtcNow() + ReplyTime));
     }
 
     private void Close(BuddyRequest request, string result)
